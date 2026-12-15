@@ -29,13 +29,13 @@ export function Avatar({
 /** Overlapping avatars: only the 2px white borders overlap (margin-left -4px). First avatar on top. */
 export function AvatarStack({ ids }: { ids: string[] }) {
   return (
-    <span className="flex items-center">
+    <span className="isolate flex items-center">
       {ids.map((id, i) => (
         <Avatar
           key={id}
           id={id}
           className={i > 0 ? "-ml-1" : ""}
-          style={{ zIndex: ids.length - i }}
+          style={{ zIndex: Math.max(1, Math.min(5, ids.length - i)) }}
         />
       ))}
     </span>

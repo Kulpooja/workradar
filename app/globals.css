@@ -100,3 +100,4 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 .bulk-up { animation: bulk-up 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .bulk-up { animation: none; } }

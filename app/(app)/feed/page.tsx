@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowsDownUp, BellSlash, CheckCircle, Funnel, Stack, User, UserPlus } from "@phosphor-icons/react";
 import { Button } from "@/components/Button";
@@ -28,9 +28,23 @@ export default function Feed() {
   const [tab, setTab] = useState("priority");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barH, setBarH] = useState(0);
+
   const items = feed.filter(filters[tab]);
   const picked = items.filter((i) => selected.has(i.id)).length;
   const count = selected.size;
+  const barVisible = count > 0;
+
+  // Measure the floating bar so the cards can scroll fully above it.
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) { setBarH(0); return; }
+    const ro = new ResizeObserver(() => setBarH(el.offsetHeight));
+    ro.observe(el);
+    setBarH(el.offsetHeight);
+    return () => ro.disconnect();
+  }, [barVisible]);
 
   const toggle = (item: FeedItem) =>
     setSelected((s) => { const n = new Set(s); if (n.has(item.id)) n.delete(item.id); else n.add(item.id); return n; });
@@ -77,7 +91,7 @@ export default function Feed() {
 
       {/* Card area: the only part that scrolls */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <ScrollArea>
+        <ScrollArea style={count > 0 ? { paddingBottom: barH + 16 + 24 } : undefined}>
           {items.length ? (
             <div role="tabpanel" className="grid grid-cols-1 gap-4 pt-1 lg:max-feed3:grid-cols-2 feed3:grid-cols-3">
               {items.map((item) => (
@@ -92,14 +106,16 @@ export default function Feed() {
         </ScrollArea>
 
         {count > 0 && (
-          <div
-            role="region"
-            aria-label={t.bulk.selected(count)}
-            className="bulk-up absolute bottom-4 left-1 right-4 flex items-center gap-3 rounded-card border border-line bg-white px-4 py-3 shadow-[0_8px_24px_rgba(28,22,18,.14)]"
-          >
-            <span className="text-[14px] font-semibold">{t.bulk.selected(count)}</span>
-            <Button variant="secondary" size="sm" onClick={() => setSelected(new Set())}>{t.bulk.clear}</Button>
-            <div className="ml-auto flex gap-2">
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center px-4">
+            <div
+              ref={barRef}
+              role="region"
+              aria-label={t.bulk.selected(count)}
+              className="bulk-up pointer-events-auto flex w-auto max-w-[720px] items-center gap-2 whitespace-nowrap rounded-card border border-line bg-white px-3 py-2.5 shadow-[0_8px_24px_rgba(28,22,18,.12)]"
+            >
+              <span className="mr-1 text-[14px] font-semibold">{t.bulk.selected(count)}</span>
+              <Button variant="secondary" size="sm" onClick={() => setSelected(new Set())}>{t.bulk.clear}</Button>
+              <span aria-hidden className="mx-1 h-5 w-px bg-line" />
               <Button variant="secondary" size="sm" onClick={() => bulk(t.bulk.snooze)}><BellSlash size={16} />{t.bulk.snooze}</Button>
               <Button variant="secondary" size="sm" onClick={() => bulk(t.bulk.assign)}><UserPlus size={16} />{t.bulk.assign}</Button>
               <Button variant="secondary" size="sm" onClick={() => bulk(t.bulk.markDone)}><CheckCircle size={16} />{t.bulk.markDone}</Button>
