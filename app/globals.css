@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* WorkRadar design tokens (from CLAUDE.md). In Tailwind v4 this @theme block is the config:
+   each --color-* becomes bg-*, text-*, border-* utilities (e.g. bg-canvas, text-flame). */
+@theme {
+  --color-espresso: #1c1612;
+  --color-canvas: #faf6f0;
+  --color-card: #ffffff;
+  --color-line: #e8dfd2;
+  --color-line-strong: #dcd2c3;
+  --color-text-2: #6e645b;
+  --color-text-3: #3d352e;
+  --color-tile: #f3eee6;
+  --color-flame: #d23e00;
+  --color-flame-hover: #b33500;
+  --color-flame-wash: #fff1ea;
+  --color-ai-bg: #eaf4ff;
+  --color-ai-line: #c9e2ff;
+  --color-ai-icon: #1e6fd9;
+
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 12px;
+  --radius-drawer: 16px;
+  --radius-control: 8px;
+  --radius-chip: 6px;
+  --radius-pill: 16px;
+}
+
+/* Same tokens as plain CSS variables, for inline styles and non-Tailwind CSS. */
+:root {
+  --espresso: #1c1612;
+  --canvas: #faf6f0;
+  --card: #ffffff;
+  --line: #e8dfd2;
+  --line-strong: #dcd2c3;
+  --text-2: #6e645b;
+  --text-3: #3d352e;
+  --tile: #f3eee6;
+  --flame: #d23e00;
+  --flame-hover: #b33500;
+  --flame-wash: #fff1ea;
+  --ai-bg: #eaf4ff;
+  --ai-line: #c9e2ff;
+  --ai-icon: #1e6fd9;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--espresso);
+  font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+}
+
+/* Every clickable item gets a visible focus ring. */
+:focus-visible {
+  outline: 2px solid var(--flame);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
