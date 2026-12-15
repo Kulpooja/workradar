@@ -366,6 +366,8 @@ export const feedPage = {
   },
   whyStuck: "Why stuck:",
   bulk: {
+    hint: "Select cards to act on them",
+    disabledTip: "Select cards first",
     selected: (n: number) => `${n} selected`,
     clear: "Clear",
     snooze: "Snooze",

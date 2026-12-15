@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowsDownUp, BellSlash, CheckCircle, Funnel, Stack, User, UserPlus } from "@phosphor-icons/react";
 import { Button } from "@/components/Button";
@@ -28,29 +28,15 @@ export default function Feed() {
   const [tab, setTab] = useState("priority");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const barRef = useRef<HTMLDivElement>(null);
-  const [barH, setBarH] = useState(0);
-
   const items = feed.filter(filters[tab]);
   const picked = items.filter((i) => selected.has(i.id)).length;
   const count = selected.size;
-  const barVisible = count > 0;
-
-  // Measure the floating bar so the cards can scroll fully above it.
-  useEffect(() => {
-    const el = barRef.current;
-    if (!el) { setBarH(0); return; }
-    const ro = new ResizeObserver(() => setBarH(el.offsetHeight));
-    ro.observe(el);
-    setBarH(el.offsetHeight);
-    return () => ro.disconnect();
-  }, [barVisible]);
 
   const toggle = (item: FeedItem) =>
     setSelected((s) => { const n = new Set(s); if (n.has(item.id)) n.delete(item.id); else n.add(item.id); return n; });
   const toggleAll = () =>
     setSelected((s) => { const n = new Set(s); if (picked === items.length) items.forEach((i) => n.delete(i.id)); else items.forEach((i) => n.add(i.id)); return n; });
-  const bulk = (action: string) => toast(t.bulk.toast(action, count), () => {});
+  const bulk = (action: string) => count > 0 && toast(t.bulk.toast(action, count), () => {});
 
   const actions = {
     onOpen: (i: FeedItem) => router.push(`/item/${i.id}`),
@@ -86,12 +72,45 @@ export default function Feed() {
               <FilterChip key={f.key} icon={<Icon size={14} />} label={f.label} value={f.value} options={f.options} onPick={() => toast(t.filterToast)} />
             );
           })}
+          <div className="ml-auto flex items-center gap-2">
+            {count > 0 ? (
+              <>
+                <span className="text-[13px] font-semibold text-espresso" aria-live="polite">{t.bulk.selected(count)}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelected(new Set())}
+                  className="cursor-pointer rounded-sm text-[13px] font-medium text-flame hover:text-flame-hover hover:underline"
+                >
+                  {t.bulk.clear}
+                </button>
+              </>
+            ) : (
+              <span className="text-[13px] text-text-2">{t.bulk.hint}</span>
+            )}
+            {[
+              { label: t.bulk.snooze, Icon: BellSlash },
+              { label: t.bulk.assign, Icon: UserPlus },
+              { label: t.bulk.markDone, Icon: CheckCircle },
+            ].map(({ label, Icon }) => (
+              <Button
+                key={label}
+                variant="secondary"
+                size="sm"
+                aria-disabled={count === 0}
+                title={count === 0 ? t.bulk.disabledTip : undefined}
+                onClick={() => bulk(label)}
+                className={count === 0 ? "!cursor-not-allowed opacity-45 hover:!bg-white hover:!text-espresso" : ""}
+              >
+                <Icon size={16} />{label}
+              </Button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Card area: the only part that scrolls */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <ScrollArea style={count > 0 ? { paddingBottom: barH + 16 + 24 } : undefined}>
+        <ScrollArea>
           {items.length ? (
             <div role="tabpanel" className="grid grid-cols-1 gap-4 pt-1 lg:max-feed3:grid-cols-2 feed3:grid-cols-3">
               {items.map((item) => (
@@ -105,23 +124,6 @@ export default function Feed() {
           )}
         </ScrollArea>
 
-        {count > 0 && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center px-4">
-            <div
-              ref={barRef}
-              role="region"
-              aria-label={t.bulk.selected(count)}
-              className="bulk-up pointer-events-auto flex w-auto max-w-[720px] items-center gap-2 whitespace-nowrap rounded-card border border-line bg-white px-3 py-2.5 shadow-[0_8px_24px_rgba(28,22,18,.12)]"
-            >
-              <span className="mr-1 text-[14px] font-semibold">{t.bulk.selected(count)}</span>
-              <Button variant="secondary" size="sm" onClick={() => setSelected(new Set())}>{t.bulk.clear}</Button>
-              <span aria-hidden className="mx-1 h-5 w-px bg-line" />
-              <Button variant="secondary" size="sm" onClick={() => bulk(t.bulk.snooze)}><BellSlash size={16} />{t.bulk.snooze}</Button>
-              <Button variant="secondary" size="sm" onClick={() => bulk(t.bulk.assign)}><UserPlus size={16} />{t.bulk.assign}</Button>
-              <Button variant="secondary" size="sm" onClick={() => bulk(t.bulk.markDone)}><CheckCircle size={16} />{t.bulk.markDone}</Button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
