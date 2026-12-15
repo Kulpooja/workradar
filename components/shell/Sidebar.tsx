@@ -18,14 +18,20 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`flex h-10 items-center gap-3 rounded-control px-3 text-[14px] font-medium transition-colors ${
-        active ? "bg-white/15 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
+      className={`relative flex h-10 items-center gap-3 rounded-control px-3 text-[14px] font-medium transition-colors ${
+        active ? "bg-[#2E251F] text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
       }`}
     >
+      {active && <span aria-hidden className="absolute bottom-0 left-0 top-0 w-[3px] rounded-full bg-flame" />}
       <Icon size={20} />
       <span className="flex-1">{item.label}</span>
       {item.count !== undefined && (
-        <span className="rounded-pill bg-white/15 px-2 text-[12px] font-medium leading-5 text-white">{item.count}</span>
+        <span
+          className="inline-flex h-[22px] min-w-6 items-center justify-center rounded-[11px] px-2 text-[12px] font-semibold leading-none"
+          style={{ backgroundColor: item.badge?.bg ?? "#FFFFFF26", color: item.badge?.fg ?? "#fff" }}
+        >
+          {item.count}
+        </span>
       )}
     </Link>
   );

@@ -202,7 +202,7 @@ export const devPage = {
 };
 
 // ---------- App shell ----------
-export type NavItem = { href: string; label: string; icon: string; count?: number };
+export type NavItem = { href: string; label: string; icon: string; count?: number; badge?: { bg: string; fg: string } };
 export const brand = "WorkRadar";
 export const nav: { group: string; items: NavItem[] }[] = [
   {
@@ -210,9 +210,9 @@ export const nav: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/", label: "Dashboard", icon: "dashboard" },
       { href: "/feed", label: "To Do", icon: "todo" },
-      { href: "/reviews", label: "Reviews", icon: "reviews", count: 4 },
+      { href: "/reviews", label: "Reviews", icon: "reviews", count: 4, badge: { bg: "#FFE3D6", fg: "#8A2A00" } },
       { href: "/assigned", label: "Assigned", icon: "assigned" },
-      { href: "/blocked", label: "Blocked", icon: "blocked", count: 3 },
+      { href: "/blocked", label: "Blocked", icon: "blocked", count: 3, badge: { bg: "#FFE5E3", fg: "#A1170F" } },
     ],
   },
   {
@@ -226,17 +226,18 @@ export const nav: { group: string; items: NavItem[] }[] = [
 export const settingsNav: NavItem = { href: "/settings", label: "Settings", icon: "settings" };
 
 // Page title and the one contextual primary button, per route.
-export const pageMeta: Record<string, { title: string; action?: string }> = {
-  "/": { title: "Dashboard", action: "Create Task" },
-  "/feed": { title: "Priority Feed", action: "Create Task" },
+export const pageMeta: Record<string, { title: string; action?: string; plus?: boolean }> = {
+  "/": { title: "Dashboard", action: "Create Task", plus: true },
+  "/feed": { title: "Priority Feed", action: "Create Task", plus: true },
   "/item": { title: "Item Details", action: "Mark Done" },
-  "/search": { title: "Search", action: "Create Task" },
+  "/search": { title: "Search", action: "Create Task", plus: true },
 };
 export const topBar = {
   searchPlaceholder: "Search tasks, reviews, people, logs",
   searchLabel: "Search",
   shortcut: "⌘K",
   bell: "Notifications",
+  unread: true,
 };
 export const designedPage = {
   title: "Designed, not in this MVP.",

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, MagnifyingGlass } from "@phosphor-icons/react";
+import { Bell, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { Button, IconButton } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { nav, pageMeta, settingsNav, topBar } from "@/data/mock-data";
@@ -26,12 +26,12 @@ export function TopBar() {
   }, []);
 
   return (
-    <Card className="flex h-[72px] shrink-0 items-center gap-4 px-5">
-      <h1 className="text-[24px] font-semibold">{title}</h1>
+    <Card className="flex shrink-0 items-center gap-4 py-2 pl-4 pr-3">
+      <h1 className="whitespace-nowrap text-[18px] font-semibold">{title}</h1>
 
       <form
         role="search"
-        className="mx-auto flex h-10 w-full max-w-[520px] items-center gap-2 rounded-control border border-line-strong bg-white px-3 text-text-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-flame"
+        className="flex h-9 w-full max-w-[420px] flex-1 items-center gap-2 rounded-control border border-line-strong bg-white px-3 text-text-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-flame"
         onSubmit={(e) => {
           e.preventDefault();
           const q = input.current?.value.trim();
@@ -49,8 +49,20 @@ export function TopBar() {
         <kbd className="rounded-chip border border-line bg-tile px-1.5 text-[12px] font-medium text-text-2">{topBar.shortcut}</kbd>
       </form>
 
-      <IconButton label={topBar.bell}><Bell size={16} /></IconButton>
-      {meta?.action && <Button>{meta.action}</Button>}
+      <div className="ml-auto flex items-center gap-2">
+        <IconButton label={topBar.bell} className="relative">
+          <Bell size={16} />
+          {topBar.unread && (
+            <span aria-hidden className="absolute right-[7px] top-[6px] box-border h-2 w-2 rounded-full border-2 border-white bg-[#FF6B35]" />
+          )}
+        </IconButton>
+        {meta?.action && (
+          <Button size="sm" className="gap-1.5">
+            {meta.plus && <Plus size={16} />}
+            {meta.action}
+          </Button>
+        )}
+      </div>
     </Card>
   );
 }
