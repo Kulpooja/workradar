@@ -329,3 +329,12 @@ export const dashboardCopy = {
   nudgeToast: "Nudge queued for 2 not-started tasks",
   createTaskToast: "Create Task is designed, not in this MVP",
 };
+
+export const summaryStrip = {
+  label: "SUMMARY",
+  count: "3 blocked",
+  who: "Vikram Nair",
+  rest: "waiting 2d on Kavya Menon’s sign-off · clears 3 tasks",
+  action: "View Blockers",
+  href: "/blocked",
+};

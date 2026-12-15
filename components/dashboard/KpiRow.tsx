@@ -19,9 +19,9 @@ export function KpiRow() {
               <Link
                 href={k.href}
                 aria-label={k.label}
-                className="flex h-6 w-6 items-center justify-center rounded-chip text-text-3 transition-colors hover:bg-flame-wash hover:text-[#8F2A00]"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#CFC3B3] bg-tile text-text-3 transition-colors hover:border-flame"
               >
-                <ArrowUpRight size={16} />
+                <ArrowUpRight size={15} />
               </Link>
             </div>
             <div className="mt-2 flex items-center gap-1.5">
