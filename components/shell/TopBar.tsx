@@ -4,11 +4,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { Bell, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { Button, IconButton } from "@/components/Button";
 import { Card } from "@/components/Card";
-import { nav, pageMeta, settingsNav, topBar } from "@/data/mock-data";
+import { useToast } from "@/components/Toast";
+import { dashboardCopy, nav, pageMeta, settingsNav, topBar } from "@/data/mock-data";
 
 export function TopBar() {
   const path = usePathname();
   const router = useRouter();
+  const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const key = path === "/" ? "/" : "/" + path.split("/")[1];
   const meta = pageMeta[key];
@@ -57,7 +59,7 @@ export function TopBar() {
           )}
         </IconButton>
         {meta?.action && (
-          <Button size="sm" className="gap-1.5">
+          <Button size="sm" className="gap-1.5" onClick={() => toast(dashboardCopy.createTaskToast)}>
             {meta.plus && <Plus size={16} />}
             {meta.action}
           </Button>

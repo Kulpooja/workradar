@@ -103,7 +103,7 @@ export function FeedCard({ item, ...actions }: { item: FeedItem } & FeedCardActi
       </div>
 
       {/* source tile + chip */}
-      <div className="flex items-center gap-2 pr-20">
+      <div className="flex flex-wrap items-center gap-2 pr-20">
         <span className="flex h-8 w-8 items-center justify-center rounded-control bg-tile text-text-3" title={item.src}>
           <SourceIcon size={18} />
         </span>

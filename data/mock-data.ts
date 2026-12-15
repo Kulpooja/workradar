@@ -244,3 +244,88 @@ export const designedPage = {
   body: "See the hi-fi designs.",
   back: "Back to Dashboard",
 };
+
+// ---------- Dashboard ----------
+export type Kpi = {
+  id: string; label: string; value: number; sub: string;
+  trend: "up" | "down" | "flat"; tone: "good" | "bad" | "flat";
+  dot: string; spark: number[]; href: string;
+};
+export const kpis: Kpi[] = [
+  { id: "needs-action", label: "Needs Action", value: 7, sub: "−2 vs yesterday", trend: "down", tone: "good", dot: "#FFB894", spark: [3, 4, 4, 5, 4, 5, 4, 3, 3, 2], href: "/feed" },
+  { id: "reviews", label: "Reviews", value: 4, sub: "2 due today", trend: "up", tone: "bad", dot: "#B9A3FF", spark: [2, 1, 2, 3, 2, 2, 3, 2, 3, 4], href: "/reviews" },
+  { id: "blocked", label: "Blocked", value: 3, sub: "Longest 2d", trend: "down", tone: "good", dot: "#FF9E97", spark: [5, 5, 4, 4, 5, 3, 4, 3, 4, 3], href: "/blocked" },
+  { id: "due-today", label: "Due Today", value: 5, sub: "1 at risk", trend: "flat", tone: "flat", dot: "#FFD66B", spark: [2, 3, 2, 4, 3, 3, 2, 4, 3, 4], href: "/feed" },
+  { id: "assigned", label: "Assigned", value: 28, sub: "3 not started", trend: "up", tone: "good", dot: "#8EDDB0", spark: [3, 3, 4, 4, 4, 5, 4, 5, 5, 5], href: "/assigned" },
+];
+export const trendColors = { good: "#2E9E5B", bad: "#D9362B", flat: "#8A7F73" };
+
+export const stages = [
+  { key: "done", label: "Done", color: "#2E9E5B" },
+  { key: "review", label: "In Review", color: "#0E3A66" },
+  { key: "progress", label: "In Progress", color: "#3B9EFF" },
+  { key: "notStarted", label: "Not Started", color: "#C9BDAE" },
+  { key: "blocked", label: "Blocked", color: "#D9362B" },
+] as const;
+export type StageKey = (typeof stages)[number]["key"];
+export type StageCounts = Partial<Record<StageKey, number>>;
+export const teamProgress: { sprint: string; tasks: number; rows: { id: string; role: string; counts: StageCounts }[] } = {
+  sprint: "Sprint 24",
+  tasks: 28,
+  rows: [
+    { id: "VN", role: "Backend", counts: { done: 2, review: 1, progress: 1, blocked: 1 } },
+    { id: "IR", role: "Frontend", counts: { done: 1, review: 1, progress: 2 } },
+    { id: "AM", role: "Backend", counts: { done: 3, progress: 1, notStarted: 1 } },
+    { id: "NR", role: "Mobile", counts: { progress: 2, blocked: 1 } },
+    { id: "RV", role: "QA", counts: { done: 2, review: 2 } },
+    { id: "ZS", role: "DevOps", counts: { notStarted: 2, blocked: 1 } },
+    { id: "RJ", role: "Data", counts: { done: 1, progress: 1 } },
+    { id: "MB", role: "Design", counts: { done: 1, review: 1 } },
+  ],
+};
+
+export const timeToValue = {
+  bars: [
+    { label: "Tue 1", hours: 9.5 }, { label: "Wed 2", hours: 8.0 }, { label: "Thu 3", hours: 7.2 },
+    { label: "Fri 4", hours: 6.8 }, { label: "Mon 7", hours: 5.5 }, { label: "Tue 8", hours: 4.1 },
+    { label: "Wed 9", hours: 3.6 }, { label: "Thu 10", hours: 2.8 }, { label: "Fri 11", hours: 2.2 },
+    { label: "Today", hours: 1.6 },
+  ],
+  color: "#FFC4A8",
+  todayColor: "#FF8A5C",
+};
+
+export const dashboardCopy = {
+  summaryAction: "View Blockers",
+  summarySources: "Sources",
+  feedTitle: "Priority Feed",
+  seeAll: "See All",
+  tabs: [
+    { key: "priority", label: "Priority", count: 7 },
+    { key: "blocked", label: "Blocked", count: 3 },
+    { key: "assigned", label: "Assigned", count: 28 },
+    { key: "reviews", label: "Reviews", count: 4 },
+  ],
+  emptyTab: "Nothing here right now.",
+  teamTitle: "Team Progress",
+  teamSub: (sprint: string, tasks: number) => `${sprint} · ${tasks} assigned tasks by stage, per person`,
+  byPerson: "By Person",
+  byRole: "By Role",
+  tasksLabel: (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`,
+  reassign: "Reassign",
+  reassignToast: "Reassign is a suggestion only. Nothing was moved.",
+  ttvTitle: "Time to Value",
+  ttvCaption: "Median time from item arriving to your action · down from 9.5 h to 1.6 h",
+  hours: (h: number) => `${h} h`,
+  meetingsTitle: "Today’s Meetings",
+  meetingsSource: "Google Calendar",
+  raise: "Raise:",
+  meetingAiLabel: "AI SUGGESTION",
+  activityTitle: "Today’s Activity",
+  activityNow: `Now ${NOW.time}`,
+  activityAll: "View All in Logs",
+  yesterdayTitle: "Yesterday’s Assignments",
+  nudge: "Nudge 2 Not Started",
+  nudgeToast: "Nudge queued for 2 not-started tasks",
+  createTaskToast: "Create Task is designed, not in this MVP",
+};
