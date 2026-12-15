@@ -150,3 +150,53 @@ export const searchDemo = {
 
 // ---------- Snooze options ----------
 export const snoozeOptions = ["Later today · 16:00", "Tomorrow · 09:00", "Next week · Mon 09:00"];
+
+// ---------- Shared UI copy (components + /dev/components test page) ----------
+export const ui = {
+  menu: {
+    assign: "Assign",
+    markDone: "Mark Done",
+    snooze: "Snooze",
+    bookSlot: "Book 15-Min Slot",
+    openIn: (src: string) => `Open in ${src}`,
+    label: "More actions",
+    infoLabel: "Why it’s flagged",
+  },
+  why: {
+    title: "WHY IT’S FLAGGED",
+    rule: "Rule",
+    synced: (src: string) => `${src} · synced 6 min ago`,
+    note: "AI suggestion · you decide",
+    open: "Open Details",
+  },
+  ai: { label: "AI SUMMARY", note: "AI suggestion · you decide" },
+  toast: { undo: "Undo" },
+  drawer: { close: "Close" },
+};
+
+export const devPage = {
+  title: "Components",
+  intro: "Every reusable component, in every state. Dev only.",
+  sections: {
+    buttons: "Buttons",
+    chips: "Chips",
+    ai: "AI Box",
+    avatars: "Avatars",
+    card: "Card",
+    overlays: "Drawer and Toast",
+    feed: "Feed Cards",
+  },
+  buttons: { primary: "Create Task", secondary: "Mark Done", disabled: "Disabled", icon: "Notifications" },
+  chips: [
+    { group: "Priority", items: ["P1 · Due today", "P1 · Customer waiting"] },
+    { group: "Blocked", items: ["Blocked 2 days", "Blocked 1 day"] },
+    { group: "Status", items: ["In review", "Done", "Waiting", "Stale", "Snoozed", "Free 11:45", "AI Pick"] },
+  ],
+  cardText: "A plain card: white, 1px line border, 12px radius.",
+  openDrawer: "Open Drawer",
+  drawerTitle: "Drawer",
+  drawerBody: "Slides in from the right. Press Esc or click the backdrop to close.",
+  showToast: "Show Toast",
+  toastMessage: "Marked PR #482 done",
+  actionLog: (a: string, t: string) => `${a}: ${t}`,
+};
