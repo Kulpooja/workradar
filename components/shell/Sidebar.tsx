@@ -1,0 +1,72 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  ChartBar, ClockCounterClockwise, Eye, GearSix, ListChecks, Prohibit, SquaresFour, UserCheck,
+} from "@phosphor-icons/react";
+import { Avatar } from "@/components/Avatar";
+import { brand, me, nav, settingsNav, type NavItem } from "@/data/mock-data";
+
+const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
+  dashboard: SquaresFour, todo: ListChecks, reviews: Eye, assigned: UserCheck,
+  blocked: Prohibit, logs: ClockCounterClockwise, reports: ChartBar, settings: GearSix,
+};
+
+function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+  const Icon = ICONS[item.icon];
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={`flex h-10 items-center gap-3 rounded-control px-3 text-[14px] font-medium transition-colors ${
+        active ? "bg-white/15 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
+      }`}
+    >
+      <Icon size={20} />
+      <span className="flex-1">{item.label}</span>
+      {item.count !== undefined && (
+        <span className="rounded-pill bg-white/15 px-2 text-[12px] font-medium leading-5 text-white">{item.count}</span>
+      )}
+    </Link>
+  );
+}
+
+export function Sidebar() {
+  const path = usePathname();
+  const isActive = (href: string) => (href === "/" ? path === "/" : path === href);
+
+  return (
+    <aside className="flex h-full w-[248px] shrink-0 flex-col rounded-drawer bg-espresso px-4 py-5 text-white">
+      <Link href="/" className="mb-6 flex items-center gap-2.5 rounded-control px-2 text-[18px] font-semibold text-white">
+        <span className="flex h-8 w-8 items-center justify-center rounded-control bg-flame">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 12l6-6" />
+          </svg>
+        </span>
+        {brand}
+      </Link>
+
+      <nav className="flex-1 space-y-6 overflow-y-auto" aria-label="Main">
+        {nav.map((g) => (
+          <div key={g.group}>
+            <p className="mb-2 px-3 text-[12px] font-medium uppercase tracking-[.04em] text-white/50">{g.group}</p>
+            <div className="space-y-1">
+              {g.items.map((i) => <NavLink key={i.href} item={i} active={isActive(i.href)} />)}
+            </div>
+          </div>
+        ))}
+        <NavLink item={settingsNav} active={isActive(settingsNav.href)} />
+      </nav>
+
+      <div className="mt-4 flex items-center gap-3 rounded-card bg-white/10 p-3">
+        <Avatar id={me.id} />
+        <div className="min-w-0">
+          <p className="truncate text-[14px] font-medium">{me.name}</p>
+          <p className="truncate text-[12px] text-white/60">{me.role}</p>
+        </div>
+      </div>
+    </aside>
+  );
+}

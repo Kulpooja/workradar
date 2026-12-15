@@ -1,0 +1,25 @@
+import { notFound } from "next/navigation";
+import { ButtonLink } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { designedPage, nav, settingsNav } from "@/data/mock-data";
+
+// Sidebar links that are designed but not built all land here.
+const slugs = [...nav.flatMap((g) => g.items), settingsNav]
+  .map((i) => i.href.slice(1))
+  .filter((s) => s && s !== "feed"); // /feed is the real Priority Feed (the "To Do" item)
+
+export function generateStaticParams() {
+  return slugs.map((slug) => ({ slug }));
+}
+
+export default async function DesignedPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  if (!slugs.includes(slug)) notFound();
+  return (
+    <Card className="flex flex-col items-center gap-2 px-6 py-16 text-center">
+      <h2 className="text-[18px] font-semibold">{designedPage.title}</h2>
+      <p className="text-[14px] text-text-2">{designedPage.body}</p>
+      <ButtonLink href="/" className="mt-4">{designedPage.back}</ButtonLink>
+    </Card>
+  );
+}

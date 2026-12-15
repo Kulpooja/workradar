@@ -200,3 +200,46 @@ export const devPage = {
   toastMessage: "Marked PR #482 done",
   actionLog: (a: string, t: string) => `${a}: ${t}`,
 };
+
+// ---------- App shell ----------
+export type NavItem = { href: string; label: string; icon: string; count?: number };
+export const brand = "WorkRadar";
+export const nav: { group: string; items: NavItem[] }[] = [
+  {
+    group: "Work",
+    items: [
+      { href: "/", label: "Dashboard", icon: "dashboard" },
+      { href: "/feed", label: "To Do", icon: "todo" },
+      { href: "/reviews", label: "Reviews", icon: "reviews", count: 4 },
+      { href: "/assigned", label: "Assigned", icon: "assigned" },
+      { href: "/blocked", label: "Blocked", icon: "blocked", count: 3 },
+    ],
+  },
+  {
+    group: "Records",
+    items: [
+      { href: "/logs", label: "Logs", icon: "logs" },
+      { href: "/reports", label: "Reports", icon: "reports" },
+    ],
+  },
+];
+export const settingsNav: NavItem = { href: "/settings", label: "Settings", icon: "settings" };
+
+// Page title and the one contextual primary button, per route.
+export const pageMeta: Record<string, { title: string; action?: string }> = {
+  "/": { title: "Dashboard", action: "Create Task" },
+  "/feed": { title: "Priority Feed", action: "Create Task" },
+  "/item": { title: "Item Details", action: "Mark Done" },
+  "/search": { title: "Search", action: "Create Task" },
+};
+export const topBar = {
+  searchPlaceholder: "Search tasks, reviews, people, logs",
+  searchLabel: "Search",
+  shortcut: "⌘K",
+  bell: "Notifications",
+};
+export const designedPage = {
+  title: "Designed, not in this MVP.",
+  body: "See the hi-fi designs.",
+  back: "Back to Dashboard",
+};
