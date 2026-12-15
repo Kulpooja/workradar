@@ -72,3 +72,23 @@ body {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 .toast-in { animation: toast-in 0.2s ease-out; }
+
+/* ---- Thin scrollbars (every scroll area) ----
+   6px wide, transparent track, #D6CBBB thumb (faint until the pointer is over the area). */
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-track { background: transparent; }
+.scroll-thin::-webkit-scrollbar-thumb { background: rgba(214, 203, 187, 0.4); border-radius: 3px; }
+.scroll-thin:hover::-webkit-scrollbar-thumb { background: #d6cbbb; }
+.scroll-thin::-webkit-scrollbar-thumb:hover { background: #b9ac9b; }
+/* Firefox (Chrome ignores ::-webkit-scrollbar once these are set, so only use them where needed). */
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: rgba(214, 203, 187, 0.4) transparent; }
+  .scroll-thin:hover { scrollbar-color: #d6cbbb transparent; }
+}
+
+/* A page scroll area: scrollbar in its own lane, 10px away from the cards. */
+.scroll-lane {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-right: 10px;
+}

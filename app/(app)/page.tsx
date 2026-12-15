@@ -8,10 +8,10 @@ import { ScrollArea } from "@/components/shell/ScrollArea";
 
 export default function Dashboard() {
   return (
-    <div className="flex min-h-0 flex-1 gap-4">
-      {/* Main column: header + KPIs pinned, everything below scrolls */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-        <div className="flex flex-none flex-col gap-4">
+    <div className="flex min-h-0 flex-1">
+      {/* Main column: header + KPIs pinned, everything below scrolls. Its scrollbar lane (10px + 6px) is the 16px gap before the rail. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex flex-none flex-col gap-4 pb-4 pr-4">
           <DashboardHeader />
           <KpiRow />
         </div>
@@ -25,7 +25,7 @@ export default function Dashboard() {
       </div>
 
       {/* Right rail: its own scroll */}
-      <div className="flex min-h-0 w-[360px] flex-none flex-col">
+      <div className="flex min-h-0 w-[376px] flex-none flex-col">
         <ScrollArea>
           <RightRail />
         </ScrollArea>

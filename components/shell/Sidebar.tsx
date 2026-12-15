@@ -54,7 +54,7 @@ export function Sidebar() {
         {brand}
       </Link>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto" aria-label="Main">
+      <nav className="scroll-thin flex-1 space-y-6 overflow-y-auto" aria-label="Main">
         {nav.map((g) => (
           <div key={g.group}>
             <p className="mb-2 px-3 text-[12px] font-medium uppercase tracking-[.04em] text-white/50">{g.group}</p>

@@ -76,7 +76,7 @@ export function Drawer({
             <X size={18} />
           </IconButton>
         </div>
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        <div className="scroll-thin flex-1 overflow-y-auto p-5">{children}</div>
       </div>
     </div>
   );
