@@ -1,3 +1,4 @@
+import { ScrollArea } from "@/components/shell/ScrollArea";
 import { feed } from "@/data/mock-data";
 
 export function generateStaticParams() {
@@ -5,5 +6,5 @@ export function generateStaticParams() {
 }
 
 export default function ItemDetails() {
-  return null;
+  return <ScrollArea>{null}</ScrollArea>;
 }

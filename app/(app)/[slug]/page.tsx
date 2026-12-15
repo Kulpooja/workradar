@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/Button";
+import { ScrollArea } from "@/components/shell/ScrollArea";
 import { Card } from "@/components/Card";
 import { designedPage, nav, settingsNav } from "@/data/mock-data";
 
@@ -16,10 +17,12 @@ export default async function DesignedPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   if (!slugs.includes(slug)) notFound();
   return (
+    <ScrollArea>
     <Card className="flex flex-col items-center gap-2 px-6 py-16 text-center">
       <h2 className="text-[18px] font-semibold">{designedPage.title}</h2>
       <p className="text-[14px] text-text-2">{designedPage.body}</p>
       <ButtonLink href="/" className="mt-4">{designedPage.back}</ButtonLink>
     </Card>
+    </ScrollArea>
   );
 }
