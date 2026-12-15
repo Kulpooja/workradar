@@ -26,7 +26,7 @@ export default function Dashboard() {
 
       {/* Right rail: its own scroll */}
       <div className="flex min-h-0 w-[360px] flex-none flex-col">
-        <ScrollArea className="ml-0 pl-0">
+        <ScrollArea>
           <RightRail />
         </ScrollArea>
       </div>
