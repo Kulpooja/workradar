@@ -20,6 +20,7 @@
 
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 
+  --breakpoint-feed3: 1400px; /* feed grid goes to 3 columns */
   --radius-card: 12px;
   --radius-drawer: 16px;
   --radius-control: 8px;
@@ -92,3 +93,10 @@ body {
   scrollbar-gutter: stable;
   padding-right: 10px;
 }
+
+/* Bulk bar slides up from the bottom of the card area. */
+@keyframes bulk-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.bulk-up { animation: bulk-up 0.2s ease-out; }

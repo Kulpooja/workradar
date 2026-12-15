@@ -35,7 +35,7 @@ export type FeedItem = {
   assignees: string[];    // person ids, first one is the Owner
   progress: [number, number];
   comments: number;
-  why: { reason: string; rule: string; source: string };
+  why: { reason: string; rule: string; source: string; stuck?: string };
 };
 
 export const feed: FeedItem[] = [
@@ -43,7 +43,8 @@ export const feed: FeedItem[] = [
     id: "pr-482", src: "GitHub", ref: "PR #482", title: "API rate-limit fix", chip: "Blocked 2 days",
     meta: [{ icon: "stage", label: "Stage", value: "In review" }, { icon: "wait", label: "Waiting On", value: "Kavya Menon · spec sign-off" }],
     owner: "VN", assignees: ["VN", "MB"], progress: [1, 4], comments: 7,
-    why: { reason: "Waiting 2 days on Kavya Menon’s spec sign-off. Blocks 3 tasks.", rule: "Sign-off waiting more than 24 working hours", source: "GitHub PR #482" },
+    why: { reason: "Waiting 2 days on Kavya Menon’s spec sign-off. Blocks 3 tasks.", rule: "Sign-off waiting more than 24 working hours", source: "GitHub PR #482",
+            stuck: "Kavya Menon asked for load-test numbers before signing (Slack #api-team). The load-test task hasn’t started." },
   },
   {
     id: "mob-214", src: "Jira", ref: "MOB-214", title: "App crash on Android 14", chip: "P1 · Due today",
@@ -55,7 +56,8 @@ export const feed: FeedItem[] = [
     id: "ops-88", src: "Jira", ref: "OPS-88", title: "Staging release pipeline failing", chip: "Blocked 1 day",
     meta: [{ icon: "wait", label: "Waiting On", value: "Infra access request" }, { icon: "due", label: "Due", value: "16 Dec 2026" }],
     owner: "ZS", assignees: ["ZS", "AM"], progress: [0, 3], comments: 2,
-    why: { reason: "Waiting 1 day on an infra access request. Release is due 16 Dec.", rule: "Owner wrote “need access”", source: "Jira OPS-88" },
+    why: { reason: "Waiting 1 day on an infra access request. Release is due 16 Dec.", rule: "Owner wrote “need access”", source: "Jira OPS-88",
+            stuck: "The infra access request OPS-91 has no approver yet (Jira)." },
   },
   {
     id: "des-41", src: "Jira", ref: "DES-41", title: "Sign off: onboarding flow v2 designs", chip: "In review",
@@ -74,6 +76,12 @@ export const feed: FeedItem[] = [
     meta: [{ icon: "wait", label: "Last Update", value: "3 days ago" }, { icon: "stage", label: "Stage", value: "Not started" }],
     owner: "ZS", assignees: ["ZS", "RV"], progress: [0, 2], comments: 0,
     why: { reason: "No update for 3 working days. The release depends on it.", rule: "Stale after 3 working days", source: "Jira QA-19" },
+  },
+  {
+    id: "mail-vendor", src: "Email", ref: "Email", title: "Approve vendor contract renewal", chip: "Waiting",
+    meta: [{ icon: "user", label: "Requested By", value: "Priya Iyer · Email" }, { icon: "due", label: "Due", value: "18 Dec 2026" }],
+    owner: "AS", assignees: ["AS"], progress: [0, 1], comments: 1,
+    why: { reason: "Priya Iyer emailed for your approval. Due 18 Dec.", rule: "Approval waiting on you", source: "Email from Priya Iyer" },
   },
 ];
 
@@ -228,7 +236,7 @@ export const settingsNav: NavItem = { href: "/settings", label: "Settings", icon
 // Page title and the one contextual primary button, per route.
 export const pageMeta: Record<string, { title: string; action?: string; plus?: boolean }> = {
   "/": { title: "Dashboard", action: "Create Task", plus: true },
-  "/feed": { title: "Priority Feed", action: "Create Task", plus: true },
+  "/feed": { title: "To Do", action: "Create Task", plus: true },
   "/item": { title: "Item Details", action: "Mark Done" },
   "/search": { title: "Search", action: "Create Task", plus: true },
 };
@@ -328,6 +336,50 @@ export const dashboardCopy = {
   nudge: "Nudge 2 Not Started",
   nudgeToast: "Nudge queued for 2 not-started tasks",
   createTaskToast: "Create Task is designed, not in this MVP",
+};
+
+export const feedPage = {
+  title: "To Do",
+  subtitle: "Everything that needs you, ranked by urgency · from Jira, GitHub, Slack and Email · synced 6 min ago",
+  tabsLabel: "To Do",
+  tabs: [
+    { key: "priority", label: "Priority", count: 7 },
+    { key: "blocked", label: "Blocked", count: 3 },
+    { key: "reviews", label: "Reviews", count: 4 },
+    { key: "due", label: "Due Today", count: 5 },
+    { key: "snoozed", label: "Snoozed", count: 2 },
+    { key: "done", label: "Done", count: 12 },
+  ],
+  selectAll: "Select All",
+  selectItem: (title: string) => `Select ${title}`,
+  filters: [
+    { key: "source", label: "Source", value: "All", icon: "source", options: ["All", "Jira", "GitHub", "Slack", "Email"] },
+    { key: "status", label: "Status", value: "Open", icon: "status", options: ["Open", "Blocked", "In Review", "Done"] },
+    { key: "owner", label: "Owner", value: "Anyone", icon: "owner", options: ["Anyone", "Me", "My Team"] },
+    { key: "sort", label: "Sort", value: "Urgency", icon: "sort", options: ["Urgency", "Due Date", "Newest"] },
+  ],
+  filterToast: "Filters are designed, not in this MVP",
+  empty: {
+    default: "Nothing here right now.",
+    snoozed: "Nothing snoozed. Items you snooze will wait here until they are due again.",
+    done: "Nothing marked done yet. Items you finish will show here.",
+  },
+  whyStuck: "Why stuck:",
+  bulk: {
+    selected: (n: number) => `${n} selected`,
+    clear: "Clear",
+    snooze: "Snooze",
+    assign: "Assign",
+    markDone: "Mark Done",
+    toast: (action: string, n: number) => `${action}: ${n} ${n === 1 ? "item" : "items"}`,
+  },
+  itemToast: {
+    assign: (t: string) => `Assign: ${t}`,
+    markDone: (t: string) => `Marked done: ${t}`,
+    snooze: (t: string) => `Snoozed: ${t}`,
+    bookSlot: (t: string) => `Book 15-Min Slot is designed, not in this MVP (${t})`,
+    openIn: (src: string, ref: string) => `Open in ${src} (${ref}) is designed, not in this MVP`,
+  },
 };
 
 export const summaryStrip = {

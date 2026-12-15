@@ -9,8 +9,9 @@ import { Chip } from "./Chip";
 import { ProgressRing } from "./ProgressRing";
 import { AvatarStack } from "./Avatar";
 import { IconButton } from "./Button";
-import { JiraMark } from "./icons";
-import { ui, type FeedItem, type Source } from "@/data/mock-data";
+import { Checkbox } from "./Checkbox";
+import { JiraMark, Sparkle } from "./icons";
+import { feedPage, ui, type FeedItem, type Source } from "@/data/mock-data";
 
 const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
   GitHub: GithubLogo,
@@ -29,7 +30,12 @@ export type FeedCardActions = {
   onOpenSource?: (item: FeedItem) => void;
 };
 
-export function FeedCard({ item, ...actions }: { item: FeedItem } & FeedCardActions) {
+export function FeedCard({
+  item,
+  selected,
+  onSelect,
+  ...actions
+}: { item: FeedItem; selected?: boolean; onSelect?: (item: FeedItem) => void } & FeedCardActions) {
   const [whyOpen, setWhyOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -67,7 +73,7 @@ export function FeedCard({ item, ...actions }: { item: FeedItem } & FeedCardActi
   ];
 
   return (
-    <Card className="relative p-5">
+    <Card className={`relative p-5 ${selected ? "!border-flame" : ""}`}>
       {/* top-right controls */}
       <div className="absolute right-4 top-4 flex gap-2">
         <IconButton
@@ -103,15 +109,22 @@ export function FeedCard({ item, ...actions }: { item: FeedItem } & FeedCardActi
       </div>
 
       {/* source tile + chip */}
-      <div className="flex flex-wrap items-center gap-2 pr-20">
-        <span className="flex h-8 w-8 items-center justify-center rounded-control bg-tile text-text-3" title={item.src}>
+      <div className="flex items-center gap-2 pr-[76px]">
+        {onSelect && <Checkbox checked={!!selected} onChange={() => onSelect(item)} label={feedPage.selectItem(item.title)} />}
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-tile text-text-3" title={item.src}>
           <SourceIcon size={18} />
         </span>
         <Chip>{item.chip}</Chip>
-        <span className="whitespace-nowrap text-[12px] text-text-2">{item.ref}</span>
+        <span className="min-w-0 truncate text-[12px] text-text-2" title={item.ref}>{item.ref}</span>
       </div>
 
-      <h3 className="mt-3 text-[16px] font-semibold leading-6">{item.title}</h3>
+      <h3 className="mt-3 text-[16px] font-semibold leading-6">
+        {actions.onOpen ? (
+          <button type="button" onClick={() => actions.onOpen?.(item)} className="cursor-pointer rounded-sm text-left hover:text-flame hover:underline">
+            {item.title}
+          </button>
+        ) : item.title}
+      </h3>
 
       <ul className="mt-2 space-y-1">
         {item.meta.map((m) => {
@@ -144,6 +157,12 @@ export function FeedCard({ item, ...actions }: { item: FeedItem } & FeedCardActi
         >
           <p className="text-[12px] font-semibold tracking-[.04em]">{ui.why.title}</p>
           <p className="mt-2 text-[14px] leading-5">{item.why.reason}</p>
+          {blocked && item.why.stuck && (
+            <p className="mt-2 flex gap-2 rounded-control bg-[#F3F8FF] p-2 text-[13px] leading-5 text-[#0E3A66]">
+              <Sparkle size={16} className="mt-0.5 shrink-0" />
+              <span><b className="font-semibold">{feedPage.whyStuck}</b> {item.why.stuck}</span>
+            </p>
+          )}
           <p className="mt-2 text-[12px] text-text-2">{ui.why.rule}: {item.why.rule}</p>
           <p className="mt-1 text-[12px] text-text-2">{ui.why.synced(item.why.source)}</p>
           <p className="mt-1 text-[12px] text-text-2">{ui.why.note}</p>
