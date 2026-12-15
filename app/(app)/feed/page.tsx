@@ -85,7 +85,7 @@ export default function Feed() {
                 </button>
               </>
             ) : (
-              <span className="text-[13px] text-text-2">{t.bulk.hint}</span>
+              <span className="text-[13px] text-[#5C5249]">{t.bulk.hint}</span>
             )}
             {[
               { label: t.bulk.snooze, Icon: BellSlash },
@@ -99,7 +99,7 @@ export default function Feed() {
                 aria-disabled={count === 0}
                 title={count === 0 ? t.bulk.disabledTip : undefined}
                 onClick={() => bulk(label)}
-                className={count === 0 ? "!cursor-not-allowed opacity-45 hover:!bg-white hover:!text-espresso" : ""}
+                className={count === 0 ? "!cursor-not-allowed !border-line-strong !bg-white !text-[#8A7F73] hover:!bg-white hover:!text-[#8A7F73]" : ""}
               >
                 <Icon size={16} />{label}
               </Button>
