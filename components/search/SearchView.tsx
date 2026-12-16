@@ -14,6 +14,7 @@ import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 import { ScrollArea } from "@/components/shell/ScrollArea";
 import { useWork } from "@/lib/work-store";
+import { cachedSearch } from "@/lib/ai-cache";
 import {
   feed, people, searchDemo, searchExtraTasks, searchPage as copy,
   type SearchStatus, type SearchTask, type Source,
@@ -139,8 +140,8 @@ export function SearchView() {
         </div>
 
         <AIBox label={copy.aiLabel}>
-          <p>{searchDemo.answer}</p>
-          <p className="mt-1 text-[12px] text-text-2">{copy.sourcesLabel} {searchDemo.answerSources.join(" · ")}</p>
+          <p>{cachedSearch.text}</p>
+          <p className="mt-1 text-[12px] text-text-2">{copy.sourcesLabel} {cachedSearch.sources.join(" · ")}</p>
           <div className="mt-3 flex items-center gap-3">
             <button
               type="button"

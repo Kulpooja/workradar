@@ -645,6 +645,8 @@ export const summaryStrip = {
   retryLabel: "Retry AI summary",
   regenerateLabel: "Regenerate",
   checkThis: "Check this",
+  digestLabel: "AI DIGEST",
+  cachedNote: "cached",
   checkThisTitle: (titles: string) => `The AI is not sure about: ${titles}. Open it to check.`,
   count: (n: number) => `${n} blocked`,
   none: "Nothing is blocked right now",

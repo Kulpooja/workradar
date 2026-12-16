@@ -17,7 +17,8 @@ import { SnoozeButton } from "@/components/SnoozeMenu";
 import { useToast } from "@/components/Toast";
 import { useWork, type WorkItem } from "@/lib/work-store";
 import { ScrollArea } from "@/components/shell/ScrollArea";
-import { doneBanner, doneStamp, feedPage, itemDetails, subtaskCopy, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
+import { blockerRows, cachedBlocker, cachedCheck, cachedItemSummary, cachedNudge } from "@/lib/ai-cache";
+import { doneBanner, doneStamp, feedPage, itemDetails, subtaskCopy, summaryStrip, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
 
 const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
   GitHub: GithubLogo, Slack: SlackLogo, Email: EnvelopeSimple, Jira: JiraMark,
@@ -175,8 +176,11 @@ function AiSection({ item }: { item: WorkItem }) {
   const [open, setOpen] = useState(false);
   const [nudgeOpen, setNudgeOpen] = useState(false);
   const nudged = work.nudged.has(item.id);
-  const [draft, setDraft] = useState(copy.nudgeDraft);
-  const blocker = detail?.blocker;
+  const [draft, setDraft] = useState(cachedNudge(item.id)?.text ?? copy.nudgeDraft);
+  // Cached AI answers first; the mock data is the backup if an item has none.
+  const cb = cachedBlocker(item.id);
+  const blocker = cb ? { headline: cb.headline, short: cb.short, rows: blockerRows(cb) } : detail?.blocker;
+  const check = cachedCheck(item.id);
   const stuck = !blocker && item.chip.toLowerCase().startsWith("blocked") ? item.why.stuck : undefined;
 
   const send = () => {
@@ -188,7 +192,13 @@ function AiSection({ item }: { item: WorkItem }) {
   return (
     <>
       <AIBox>
-        <p>{detail?.aiSummary ?? item.why.reason}</p>
+        <p>{cachedItemSummary(item.id) ?? detail?.aiSummary ?? item.why.reason}</p>
+        {check && item.status !== "done" && (
+          <p className="mt-2 flex gap-2 text-[14px] leading-5 text-[#6B4E00]">
+            <span aria-hidden className="mt-[7px] h-[5px] w-[5px] shrink-0 rounded-full bg-[#6B4E00]" />
+            <span><b className="font-semibold">{summaryStrip.checkThis}:</b> {check.text} <span className="text-text-2">({check.sources.join(" · ")})</span></span>
+          </p>
+        )}
 
         {(blocker || stuck) && (
           <div className="mt-3">

@@ -5,6 +5,7 @@ import { Sparkle } from "@/components/icons";
 import { IconButton } from "@/components/Button";
 import { useWork, inTab } from "@/lib/work-store";
 import { useAiSummary } from "@/lib/use-ai-summary";
+import { cachedLabel } from "@/lib/ai-cache";
 import { NOW, blockedInfo, feed, greeting, nextMeeting, summaryStrip as s, syncedLabel } from "@/data/mock-data";
 
 const pill = "inline-flex h-[26px] items-center gap-1.5 rounded-[13px] border px-2.5 text-[13px] font-medium whitespace-nowrap";
@@ -63,7 +64,7 @@ export function DashboardHeader() {
         {!loading && checks.length > 0 && (
           <Link
             href={`/item/${checks[0].id}`}
-            title={s.checkThisTitle(checkTitles)}
+            title={data?.checkText ?? s.checkThisTitle(checkTitles)}
             className="inline-flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-chip border px-2 text-[12px] font-medium hover:bg-[#FFE9A8]"
             style={{ backgroundColor: "#FFF3CC", borderColor: "#6B4E0061", color: "#6B4E00" }}
           >
@@ -82,6 +83,7 @@ export function DashboardHeader() {
         {!loading && data && (
           <div role="tooltip" className="pointer-events-none absolute left-14 top-full z-10 mt-1 hidden max-w-[420px] rounded-control border border-line bg-white px-3 py-2 text-[12px] text-text-2 shadow-sm group-hover:block">
             <span className="font-semibold text-espresso">{s.sourcesLabel}:</span> {data.sources.join(" · ")}
+            {data.origin === "cached" && <span className="mt-1 block">{cachedLabel}</span>}
           </div>
         )}
       </div>

@@ -8,7 +8,8 @@ import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { JiraMark } from "@/components/icons";
 import { useToast } from "@/components/Toast";
-import { activity, dashboardCopy as t, meetingSuggestion, meetings, people, yesterdayAssignments } from "@/data/mock-data";
+import { cachedAgenda, cachedDigest, cachedMeetingSuggestion } from "@/lib/ai-cache";
+import { activity, dashboardCopy as t, meetingSuggestion, meetings, people, summaryStrip, yesterdayAssignments } from "@/data/mock-data";
 
 const SRC = { GitHub: GithubLogo, Slack: SlackLogo, Email: EnvelopeSimple, Jira: JiraMark };
 
@@ -31,12 +32,13 @@ function Meetings() {
                   {t.raise} <span className="text-espresso">{m.raise.title}</span> <Chip>{m.raise.chip}</Chip>
                 </p>
               )}
+              {cachedAgenda(m.time) && <p className="mt-1 text-[12px] leading-4 text-[#0E3A66]">{cachedAgenda(m.time)}</p>}
             </div>
           </li>
         ))}
       </ul>
       <AIBox className="mt-4 p-3" label={t.meetingAiLabel}>
-        <p className="text-[13px]">{meetingSuggestion}</p>
+        <p className="text-[13px]">{cachedMeetingSuggestion ?? meetingSuggestion}</p>
       </AIBox>
     </Card>
   );
@@ -50,6 +52,15 @@ function Activity() {
         <span className="h-1.5 w-1.5 rounded-full bg-flame" />
         {t.activityNow}
         <span className="h-px flex-1 bg-line" />
+      </div>
+      <div className="mt-3 rounded-control border border-ai-line bg-ai-bg p-3">
+        <p className="text-[12px] font-semibold tracking-[.04em] text-[#0E3A66]">{summaryStrip.digestLabel}</p>
+        <ul className="mt-1 space-y-1 text-[13px] leading-5">
+          {cachedDigest.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        <p className="mt-1 text-[12px] text-text-2">{summaryStrip.aiNote} · {summaryStrip.cachedNote}</p>
       </div>
       <ul className="mt-3 space-y-3">
         {activity.map((a) => {

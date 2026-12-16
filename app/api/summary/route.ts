@@ -19,11 +19,49 @@ export type SummaryResponse = {
   breakdown?: Record<string, unknown>;
   /** Source names to show on hover. */
   sources: string[];
+  /** "live" = the AI just answered, "cached" = saved answer from data/ai-cached.json, "counts" = plain counts. */
+  origin: "live" | "cached" | "counts";
+  /** True only for the plain counts line (no live answer and no cached answer). */
   isFallback: boolean;
+  /** Short explanation for the cached "Check this" chip. */
+  checkText?: string;
 };
 
 function fallback(): SummaryResponse {
-  return { task: "summary", text: fallbackSummary.headline, items: [], sources: fallbackSummary.sources, isFallback: true };
+  return { task: "summary", text: fallbackSummary.headline, items: [], sources: fallbackSummary.sources, origin: "counts", isFallback: true };
+}
+
+/** The saved answer from data/ai-cached.json. Returns null if the file is missing or broken. */
+async function cachedSummary(): Promise<SummaryResponse | null> {
+  try {
+    const raw = await readFile(path.join(process.cwd(), "data", "ai-cached.json"), "utf8");
+    const data = JSON.parse(raw);
+    const s = data?.summary;
+    if (typeof s?.text !== "string" || !s.text.trim()) return null;
+    const checks = data.check_this ?? {};
+    const known = new Set(feed.map((f) => f.id));
+    const items: SummaryItem[] = (Array.isArray(s.items) ? s.items : [])
+      .filter((x: SummaryItem) => x && known.has(x.id))
+      .map((x: SummaryItem) => ({ ...x, needs_check: !!checks[x.id]?.needs_check }));
+    const sources = [...new Set(items.map((x) => x.source_ref).filter((x): x is string => !!x))];
+    const firstCheck = items.find((x) => x.needs_check);
+    return {
+      task: "summary",
+      text: s.text.trim(),
+      items,
+      sources: sources.length ? sources : fallbackSummary.sources,
+      origin: "cached",
+      isFallback: false,
+      checkText: firstCheck ? checks[firstCheck.id]?.text : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Live answer failed or there is no key: use the cached answer, and only then the counts. */
+async function cachedOrFallback(): Promise<SummaryResponse> {
+  return (await cachedSummary()) ?? fallback();
 }
 
 /** One work item in the shape the instruction describes. Built on the server from mock data only. */
@@ -63,6 +101,7 @@ function parse(raw: string): SummaryResponse | null {
       items,
       breakdown: data.breakdown && typeof data.breakdown === "object" ? data.breakdown : undefined,
       sources: sources.length ? sources : fallbackSummary.sources,
+      origin: "live",
       isFallback: false,
     };
   } catch {
@@ -72,7 +111,7 @@ function parse(raw: string): SummaryResponse | null {
 
 export async function POST(req: Request) {
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-  if (!apiKey) return Response.json(fallback());
+  if (!apiKey) return Response.json(await cachedOrFallback());
 
   try {
     // The browser may say which items are still open (so Mark Done and Snooze count). It can only pick ids; the text always comes from mock data.
@@ -96,10 +135,10 @@ export async function POST(req: Request) {
       { timeout: TIMEOUT_MS, maxRetries: 0 },
     );
     const raw = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-    return Response.json(parse(raw) ?? fallback());
+    return Response.json(parse(raw) ?? (await cachedOrFallback()));
   } catch {
     // Never log the key or the request. A short note is enough.
-    console.warn("[summary] AI call failed; using the counts fallback.");
-    return Response.json(fallback());
+    console.warn("[summary] AI call failed; using the cached answer.");
+    return Response.json(await cachedOrFallback());
   }
 }

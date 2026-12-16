@@ -12,6 +12,7 @@ import { IconButton } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { JiraMark, Sparkle } from "./icons";
 import { SnoozeOptions } from "./SnoozeMenu";
+import { cachedFlagReason } from "@/lib/ai-cache";
 import { actionCopy, feedPage, ui, type FeedItem, type Source } from "@/data/mock-data";
 
 export const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
@@ -173,7 +174,7 @@ export function FeedCard({
           className="absolute left-3 right-3 top-14 z-10 rounded-card border border-line bg-white p-4 shadow-[0_8px_24px_rgba(28,22,18,.14)]"
         >
           <p className="text-[12px] font-semibold tracking-[.04em]">{ui.why.title}</p>
-          <p className="mt-2 text-[14px] leading-5">{item.why.reason}</p>
+          <p className="mt-2 text-[14px] leading-5">{cachedFlagReason(item.id) ?? item.why.reason}</p>
           {blocked && item.why.stuck && (
             <p className="mt-2 flex gap-2 rounded-control bg-[#F3F8FF] p-2 text-[13px] leading-5 text-[#0E3A66]">
               <Sparkle size={16} className="mt-0.5 shrink-0" />

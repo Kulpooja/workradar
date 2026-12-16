@@ -7,7 +7,7 @@ import type { SummaryResponse } from "@/app/api/summary/route";
 type State = { status: "loading" } | { status: "ready"; data: SummaryResponse };
 
 const CLIENT_TIMEOUT_MS = 12000;
-const localFallback: SummaryResponse = { task: "summary", text: fallbackSummary.headline, items: [], sources: fallbackSummary.sources, isFallback: true };
+const localFallback: SummaryResponse = { task: "summary", text: fallbackSummary.headline, items: [], sources: fallbackSummary.sources, origin: "counts", isFallback: true };
 
 // Remember a good answer while the tab is open, so moving between pages does not call the AI again.
 // Only Regenerate and Retry ask again. Fallbacks are never remembered.

@@ -1,0 +1,154 @@
+{
+  "meta": {
+    "generated_with": "WorkRadar system instruction v1.4 (docs/system-instruction.md)",
+    "generated_for_now": "2026-12-15T10:12+05:30",
+    "manager": "Ananya Shah (Engineering Manager)",
+    "label": "AI suggestion · cached",
+    "note": "Answers were generated once with the system instruction and the mock payload, then cached. The live route /api/summary replaces them when ANTHROPIC_API_KEY is set."
+  },
+
+  "summary": {
+    "task": "summary",
+    "text": "Start with PR #482: Kavya Menon’s sign-off frees 3 tasks, and you’ll see her at 11:00.",
+    "items": [
+      { "id": "pr-482", "source_ref": "GitHub PR #482" },
+      { "id": "mob-214", "source_ref": "Jira MOB-214" },
+      { "id": "des-41", "source_ref": "Jira DES-41" }
+    ]
+  },
+
+  "digest": {
+    "task": "digest",
+    "text": [
+      "Arjun Mehta merged Webhook retries, so that one’s off your list.",
+      "Nandini Rao’s Android crash fix is merged, but Jira still says In progress.",
+      "Priya Iyer needs a demo date for a customer before end of day.",
+      "Zoya Sheikh can’t fix the staging pipeline until you approve infra access."
+    ]
+  },
+
+  "rank": {
+    "task": "rank",
+    "items": [
+      { "id": "pr-482", "rank": 1, "status_label": "Blocked 2 days", "reason": "One sign-off from Kavya Menon frees 3 tasks", "waiting_on": "Kavya Menon", "source_ref": "GitHub PR #482", "needs_check": false },
+      { "id": "mob-214", "rank": 2, "status_label": "P1 · Due today", "reason": "You marked it urgent; the fix may already be in", "source_ref": "Jira MOB-214", "needs_check": true },
+      { "id": "ops-88", "rank": 3, "status_label": "Blocked 1 day", "reason": "Waiting on your access approval; release is tomorrow", "waiting_on": "Ananya Shah", "source_ref": "Jira OPS-88", "needs_check": false },
+      { "id": "slack-sales", "rank": 4, "status_label": "P1 · Customer waiting", "reason": "A customer is waiting on Priya Iyer’s answer today", "source_ref": "Slack #sales-team", "needs_check": false },
+      { "id": "mob-login-v2", "rank": 5, "status_label": "Blocked 1 day", "reason": "Designs land 16 Dec; confirm it in your 1:1", "waiting_on": "Meghna Bose", "source_ref": "Jira MOB-231", "needs_check": false },
+      { "id": "des-41", "rank": 6, "status_label": "In review", "reason": "Your sign-off starts 2 more tasks", "source_ref": "Jira DES-41", "needs_check": false },
+      { "id": "qa-19", "rank": 7, "status_label": "Stale", "reason": "Quiet for 3 days, and PR #482 needs it", "source_ref": "Jira QA-19", "needs_check": false }
+    ]
+  },
+
+  "check_this": {
+    "mob-214": {
+      "needs_check": true,
+      "text": "The fix (PR #495) merged at 09:40, but Jira still says In progress. Worth a quick look before you chase Nandini Rao.",
+      "sources": ["Jira MOB-214", "GitHub PR #495"],
+      "suggestion": { "type": "mark_done", "item_id": "mob-214", "why": "Looks done. Your call." }
+    }
+  },
+
+  "item_summary": {
+    "pr-482": "The rate-limit fix itself is ready: code reviewed, tests green. It’s been sitting with Kavya Menon for 2 days, and 3 tasks are queued behind it.",
+    "mob-214": "Nandini Rao’s fix for the Android 14 start-up crash merged this morning. Jira hasn’t caught up, so this may already be done.",
+    "ops-88": "Staging deploys are failing, and Zoya Sheikh needs infra access to fix them. That approval sits with you, and the release is tomorrow.",
+    "mob-login-v2": "Nandini Rao is ready to build the new login screens once Meghna Bose hands off the final designs, planned for 16 Dec.",
+    "des-41": "Meghna Bose’s onboarding v2 designs are ready for your review. Two build tasks start as soon as you sign off.",
+    "slack-sales": "Priya Iyer has a customer asking for the enterprise demo date, and nobody has replied in #sales-team yet. A date today keeps the deal moving.",
+    "qa-19": "The pre-release load test hasn’t started, and nothing has moved in 3 days. It matters more than it looks: Kavya Menon wants these numbers before signing PR #482.",
+    "mail-vendor": "The vendor contract renewal needs your approval by 18 Dec. The email doesn’t mention the contract value [MISSING IN SOURCE], so check that before you approve."
+  },
+
+  "flag_reason": {
+    "pr-482": "One sign-off frees 3 tasks",
+    "mob-214": "Urgent, and due today",
+    "ops-88": "Waiting on your approval",
+    "mob-login-v2": "Waiting on final designs",
+    "des-41": "Your sign-off starts 2 tasks",
+    "slack-sales": "A customer is waiting",
+    "qa-19": "Quiet for 3 working days",
+    "mail-vendor": "Needs your approval by 18 Dec"
+  },
+
+  "blockers": {
+    "pr-482": {
+      "headline": "Waiting 2 days on Kavya Menon’s sign-off",
+      "short": "she wants load-test numbers first, and that test hasn’t started.",
+      "breakdown": {
+        "blocked_on": "Spec sign-off from Kavya Menon (Product Manager)",
+        "since": "13 Dec 2026, 16:20 · 2 days · flagged because a sign-off has waited over 24 working hours",
+        "why_stuck": "Kavya Menon asked for load-test numbers before signing (Slack #api-team, 14 Dec), and the load test hasn’t started. Nudging her alone won’t unblock this.",
+        "impact": "3 tasks are queued behind it: Webhook retries, Login v2 API and Admin dashboard",
+        "sources": ["GitHub PR #482", "Slack #api-team", "Jira MOB-219"]
+      },
+      "suggestion": { "type": "book", "item_id": "pr-482", "to": "Kavya Menon", "why": "Get the load test started, then settle the sign-off at 11:00 or in a 15-minute call at 11:45." }
+    },
+    "ops-88": {
+      "headline": "Waiting 1 day on your access approval",
+      "short": "the request OPS-91 has no approver yet.",
+      "breakdown": {
+        "blocked_on": "Infra access approval from you",
+        "since": "14 Dec 2026, 09:31 · 1 day · flagged because Zoya Sheikh wrote “need access”",
+        "why_stuck": "The access request OPS-91 was never assigned an approver (Jira), so nobody has picked it up.",
+        "impact": "The Release 4.2 deploy can’t go out until this is fixed",
+        "sources": ["Jira OPS-88", "Jira OPS-91"]
+      },
+      "suggestion": { "type": "none", "item_id": "ops-88", "why": "Approving OPS-91 takes a minute and unblocks tomorrow’s release." }
+    },
+    "mob-login-v2": {
+      "headline": "Waiting 1 day on Meghna Bose’s final designs",
+      "short": "she’s planned the handoff for 16 Dec.",
+      "breakdown": {
+        "blocked_on": "Final designs from Meghna Bose (Product Designer)",
+        "since": "14 Dec 2026, 11:00 · 1 day · flagged because it’s linked to an open design task",
+        "why_stuck": "Meghna Bose said the handoff is planned for 16 Dec (Slack #design). Nothing is wrong yet; it’s a timing dependency.",
+        "impact": "The Mobile login A/B test can’t start until the screens are built",
+        "sources": ["Jira MOB-231", "Slack #design"]
+      },
+      "suggestion": { "type": "nudge", "item_id": "mob-login-v2", "to": "Meghna Bose", "why": "No nudge needed. Confirm the date in your 16:30 1:1." }
+    }
+  },
+
+  "search": {
+    "query": "what is vikram stuck on",
+    "filters": { "person": "Vikram Nair", "status": "blocked" },
+    "text": "Just one thing: the API rate-limit fix, waiting 2 days on Kavya Menon’s sign-off.",
+    "sources": ["GitHub PR #482", "Slack #api-team"]
+  },
+
+  "assign_suggest": {
+    "qa-19": { "to": "Rahul Verma", "why": "He has room (2 open) and runs testing anyway. Zoya Sheikh can stay on the pipeline fix.", "source_ref": "Jira QA-19" },
+    "ops-88": { "to": "Arjun Mehta", "why": "He already knows this one: he’s a collaborator on OPS-88.", "source_ref": "Jira OPS-88" },
+    "pr-482": { "to": "Meghna Bose", "why": "She’s already on it. A new owner wouldn’t speed this up; the sign-off would.", "source_ref": "GitHub PR #482" },
+    "default": { "to": "Rohan Joshi", "why": "He has the lightest load right now (2 open).", "source_ref": "WorkRadar team load" }
+  },
+
+  "nudge_draft": {
+    "pr-482": { "to": "Kavya Menon", "text": "Hi Kavya, I know you wanted the load-test numbers before signing PR #482. We’re starting the test today. Could we settle the sign-off at 11:00? Three tasks are waiting on it." },
+    "mob-login-v2": { "to": "Meghna Bose", "text": "Hi Meghna, quick check: is the 16 Dec handoff for the mobile login designs still on? Nandini is lined up to start right after." },
+    "qa-19": { "to": "Zoya Sheikh", "text": "Hi Zoya, the pre-release load test hasn’t started yet, and Kavya needs the numbers to sign off PR #482. Can you pick it up today, or should I move it to Rahul?" },
+    "limits": {
+      "already_nudged": "You already nudged them about this today. Give it until tomorrow.",
+      "out_of_hours": "It’s after hours for them. Send it at 09:30 tomorrow instead?"
+    }
+  },
+
+  "agenda": {
+    "11:00": "Raise PR #482: Kavya Menon’s sign-off has waited 2 days.",
+    "14:00": "Raise the staging pipeline: it needs your access approval before tomorrow’s release.",
+    "16:30": null,
+    "suggestion": "You’ll see Kavya Menon at 11:00, so raise the PR #482 sign-off there rather than sending a nudge."
+  },
+
+  "weekly_update": {
+    "task": "weekly_update",
+    "title": "Team update · week of 14 Dec 2026",
+    "sections": [
+      { "heading": "Highlights", "lines": ["We shipped 10 items this week, 3 more than last week, including Webhook retries and the 4.2 release notes.", "Blockers are clearing much faster: the time from an item arriving to someone acting on it is down from 9.5 hours to 1.6."] },
+      { "heading": "Risks", "lines": ["The API rate-limit fix is waiting on a spec sign-off, and 3 tasks depend on it.", "The staging pipeline needs infra access before the 16 Dec release."] },
+      { "heading": "Asks", "lines": ["Product: a sign-off on the rate-limit spec this week.", "Infra: approve staging access (OPS-91)."] }
+    ],
+    "note": "This is a draft. Edit it before you send it to #leadership."
+  }
+}

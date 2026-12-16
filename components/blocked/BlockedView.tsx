@@ -12,6 +12,7 @@ import { Modal } from "@/components/Modal";
 import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 import { ScrollArea } from "@/components/shell/ScrollArea";
+import { cachedNudge, nudgeLimits } from "@/lib/ai-cache";
 import { blockedInfo, blockedPage as t, people } from "@/data/mock-data";
 import { inTab, useWork, type WorkItem } from "@/lib/work-store";
 
@@ -61,7 +62,7 @@ function BlockedRow({ row: { item, info } }: { row: Row }) {
   const work = useWork();
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(info.nudgeDraft ?? "");
+  const [draft, setDraft] = useState(cachedNudge(item.id)?.text ?? info.nudgeDraft ?? "");
   const Icon = SOURCE_ICON[item.src];
   const waiting = people[info.waitingOn];
   const you = waitsOnYou({ item, info });
@@ -69,7 +70,7 @@ function BlockedRow({ row: { item, info } }: { row: Row }) {
   const owner = people[item.owner].name;
 
   const approve = () => work.unblock([item.id], t.approveToast(owner));
-  const onNudge = () => (nudged ? toast(t.alreadyNudged) : setOpen(true));
+  const onNudge = () => (nudged ? toast(nudgeLimits.already_nudged) : setOpen(true));
   const send = () => {
     setOpen(false);
     work.setNudged(item.id, true);

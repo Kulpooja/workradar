@@ -7,6 +7,7 @@ import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { Chip } from "./Chip";
 import { Drawer } from "./Drawer";
+import { cachedAssign } from "@/lib/ai-cache";
 import { assignCopy as t, assignSuggestions, me, people, type FeedItem } from "@/data/mock-data";
 
 const team = Object.values(people).filter((p) => p.id !== me.id);
@@ -32,7 +33,7 @@ export function AssignDrawer({
   const [picks, setPicks] = useState<string[]>([]);
   const [title, setTitle] = useState("");
   const single = targets.length === 1 ? targets[0] : undefined;
-  const suggestion = single ? assignSuggestions[single.id] : undefined;
+  const suggestion = single ? cachedAssign(single.id) ?? assignSuggestions[single.id] : undefined;
 
   const toggle = (id: string) => setPicks((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const q = query.trim().toLowerCase();
