@@ -6,16 +6,17 @@ import { Avatar } from "@/components/Avatar";
 import { Card } from "@/components/Card";
 import { useToast } from "@/components/Toast";
 import { dashboardCopy as t, people, stages, teamProgress, teamSuggestion, type StageCounts } from "@/data/mock-data";
+import { useWork } from "@/lib/work-store";
 
 type Row = { key: string; name: string; role: string; avatar?: string; counts: StageCounts };
 const total = (c: StageCounts) => Object.values(c).reduce((a, b) => a + (b ?? 0), 0);
 
-function buildRows(by: "person" | "role"): Row[] {
+function buildRows(by: "person" | "role", source: { id: string; role: string; counts: StageCounts }[]): Row[] {
   if (by === "person") {
-    return teamProgress.rows.map((r) => ({ key: r.id, name: people[r.id].name, role: r.role, avatar: r.id, counts: r.counts }));
+    return source.map((r) => ({ key: r.id, name: people[r.id].name, role: r.role, avatar: r.id, counts: r.counts }));
   }
   const map = new Map<string, Row>();
-  for (const r of teamProgress.rows) {
+  for (const r of source) {
     const row = map.get(r.role) ?? { key: r.role, name: r.role, role: "", counts: {} };
     for (const s of stages) row.counts[s.key] = (row.counts[s.key] ?? 0) + (r.counts[s.key] ?? 0);
     map.set(r.role, row);
@@ -26,7 +27,8 @@ function buildRows(by: "person" | "role"): Row[] {
 export function TeamProgress() {
   const [by, setBy] = useState<"person" | "role">("person");
   const toast = useToast();
-  const rows = buildRows(by);
+  const work = useWork();
+  const rows = buildRows(by, work.teamRows);
   const max = Math.max(...rows.map((r) => total(r.counts)));
 
   return (
@@ -34,7 +36,7 @@ export function TeamProgress() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-[18px] font-semibold">{t.teamTitle}</h3>
-          <p className="text-[13px] text-text-2">{t.teamSub(teamProgress.sprint, teamProgress.tasks)}</p>
+          <p className="text-[13px] text-text-2">{t.teamSub(teamProgress.sprint, teamProgress.tasks + work.items.filter((i) => i.src === "WorkRadar").length)}</p>
         </div>
         <div role="group" className="flex rounded-control border border-line-strong bg-white p-0.5">
           {([["person", t.byPerson], ["role", t.byRole]] as const).map(([k, label]) => (

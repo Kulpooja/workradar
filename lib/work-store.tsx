@@ -4,14 +4,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
+import type { ToastAction } from "@/components/Toast";
 import { Modal } from "@/components/Modal";
 import { AssignDrawer } from "@/components/AssignDrawer";
 import { CreateTaskDrawer, type CreateIn, type NewTaskValues } from "@/components/CreateTaskDrawer";
 import { useToast } from "@/components/Toast";
 import { demoNow } from "@/lib/demo-clock";
 import {
-  actionCopy, assignCopy, createTaskCopy, fromSection, itemHref, defaultSettings, dueLabels, me, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, logPage, people, snoozeWhen, subtaskCopy,
-  type AssignedRow, type FeedItem, type LogEvent, type LogSeg,
+  actionCopy, assignCopy, createTaskCopy, fromSection, itemHref, defaultSettings, dueLabels, me, stages, teamProgress, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, itemPage, logPage, people, snoozeWhen, subtaskCopy,
+  type AssignedRow, type FeedItem, type LogEvent, type LogSeg, type StageCounts, type StageKey,
 } from "@/data/mock-data";
 
 export type Subtask = { title: string; done: boolean; added?: boolean };
@@ -87,6 +88,12 @@ type Store = {
   addSubtask: (id: string, title: string) => void;
   /** Id of the item whose Subtasks card should flash right now. */
   highlight: string | null;
+  /** Assigned rows to flash with a soft background right now (after "View in Assigned"). */
+  flash: string[];
+  /** Go to Assigned and flash these rows. */
+  viewInAssigned: (ids: string[]) => void;
+  /** Live Team Progress rows: the mock counts plus the effect of every reassignment and new task. */
+  teamRows: { id: string; role: string; counts: StageCounts }[];
   /** Put items back to the state they had before Mark Done. `quiet` skips the toast. */
   reopen: (ids: string[], quiet?: boolean) => void;
   snooze: (ids: string[], option: string, after?: () => void) => void;
@@ -136,6 +143,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const [subs, setSubs] = useState<Record<string, Subtask[]>>({});
   const [confirm, setConfirm] = useState<{ ids: string[]; after?: () => void } | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string[]>([]);
   const [nudged, setNudgedSet] = useState<ReadonlySet<string>>(new Set());
   const [actionLog, setActionLog] = useState<LogEvent[]>([]);
   const logSeq = useRef(0);
@@ -168,11 +176,11 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     } catch { /* bad or blocked storage: start fresh */ }
     setLoaded(true);
   }, []);
-  const addLogs = useCallback((rows: { key: string; segs: LogSeg[]; ref: string }[]) => {
+  const addLogs = useCallback((rows: { key: string; segs: LogSeg[]; ref: string; item?: string; what?: string }[]) => {
     if (!rows.length) return;
     const time = demoNow().time; // the demo clock, never the computer clock
     setActionLog((l) => [
-      ...rows.map((r): LogEvent => ({ id: r.key, day: "today", time, who: "AS", src: "WorkRadar", segs: r.segs, ref: r.ref })),
+      ...rows.map((r): LogEvent => ({ id: r.key, day: "today", time, who: "AS", src: "WorkRadar", segs: r.segs, ref: r.ref, item: r.item, what: r.what })),
       ...l.filter((e) => !rows.some((r) => r.key === e.id)),
     ]);
   }, []);
@@ -266,6 +274,51 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     [taskRows, created, rowOv, items],
   );
 
+  // Feed items that were assigned in the drawer but have no Assigned row yet get one, so "View in Assigned" always has a row to show.
+  const rowsWithAssigned = useMemo<AssignedRowView[]>(() => {
+    const have = new Set(rows.map((r) => r.feedId ?? r.id));
+    const extra = items
+      .filter((i) => overrides[i.id]?.assignees && !have.has(i.id) && !rowOv[i.id]?.deleted)
+      .map((i): AssignedRowView => {
+        const stage = isBlocked({ chip: i.baseChip } as FeedItem) ? "blocked" : isReview({ chip: i.baseChip } as FeedItem) ? "in-review"
+          : i.meta.some((m) => m.label === "Stage" && m.value.toLowerCase() === "in progress") ? "in-progress" : "not-started";
+        const due = i.meta.find((m) => m.icon === "due")?.value ?? "";
+        return {
+          id: i.id, feedId: i.id, src: i.src, title: i.title, owner: i.owner, assigned: assignedPage.newRow.assigned,
+          due: due.startsWith("Today") ? assignedPage.today : due.replace(/ \d{4}$/, "") || assignedPage.noDue,
+          stage, chip: i.chip, progress: i.progress, update: assignedPage.assignedUpdate, href: itemHref(i.id, "assigned"),
+        };
+      });
+    return [...extra, ...rows];
+  }, [rows, items, overrides, rowOv]);
+
+  const teamRows = useMemo(() => {
+    const stageOf = (i: WorkItem): StageKey =>
+      isBlocked({ chip: i.baseChip } as FeedItem) ? "blocked" : isReview({ chip: i.baseChip } as FeedItem) ? "review"
+      : i.meta.some((m) => m.label === "Stage" && m.value.toLowerCase() === "in progress") ? "progress" : "notStarted";
+    const delta: Record<string, StageCounts> = {};
+    const bump = (p: string, k: StageKey, n: number) => { (delta[p] ??= {})[k] = (delta[p][k] ?? 0) + n; };
+    for (const i of items) {
+      const base = feed.find((f) => f.id === i.id)?.assignees ?? []; // tasks made with Create Task start with nobody
+      const k = stageOf(i);
+      base.filter((p) => !i.assignees.includes(p)).forEach((p) => bump(p, k, -1));
+      i.assignees.filter((p) => !base.includes(p)).forEach((p) => bump(p, k, 1));
+    }
+    const apply = (c: StageCounts, d: StageCounts = {}): StageCounts =>
+      Object.fromEntries(stages.map((s) => [s.key, Math.max(0, (c[s.key] ?? 0) + (d[s.key] ?? 0))]).filter(([, n]) => n)) as StageCounts;
+    const known = new Set(teamProgress.rows.map((r) => r.id));
+    const extra = Object.keys(delta).filter((p) => !known.has(p) && p !== me.id)
+      .map((p) => ({ id: p, role: people[p].role.replace(" Engineer", ""), counts: apply({}, delta[p]) }))
+      .filter((r) => Object.keys(r.counts).length);
+    return [...teamProgress.rows.map((r) => ({ ...r, counts: apply(r.counts, delta[r.id]) })), ...extra];
+  }, [items]);
+
+  const viewInAssigned = useCallback((ids: string[]) => {
+    router.push("/assigned");
+    setFlash(ids);
+    setTimeout(() => setFlash([]), 2000);
+  }, [router]);
+
   const count = useCallback(
     (key: TabKey, mockCount: number) => {
       const now = items.filter((i) => inTab(i, key)).length;
@@ -301,13 +354,13 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
   /** Change some items, and give Undo the exact previous state of those same items. */
   const change = useCallback(
-    (ids: string[], make: (id: string) => Override | undefined, message: string, after?: () => void, logs?: { key: string; segs: LogSeg[]; ref: string }[]) => {
+    (ids: string[], make: (id: string) => Override | undefined, message: string, after?: () => void, logs?: { key: string; segs: LogSeg[]; ref: string; item?: string; what?: string }[], action?: ToastAction) => {
       const prev: Overrides = {};
       ids.forEach((id) => { prev[id] = live.current[id]; });
       setOverrides((o) => { const n = { ...o }; ids.forEach((id) => { n[id] = make(id); }); return n; });
       after?.();
       if (logs) addLogs(logs);
-      toast(message, () => { setOverrides((o) => ({ ...o, ...prev })); if (logs) unlog(logs.map((l) => l.key)); });
+      toast(message, () => { setOverrides((o) => ({ ...o, ...prev })); if (logs) unlog(logs.map((l) => l.key)); }, action);
     },
     [toast, addLogs, unlog],
   );
@@ -380,10 +433,10 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
   /** Change one Assigned row. Undo puts the row back exactly. */
   const patchRow = useCallback(
-    (id: string, patch: RowOv, message: string, onUndo?: () => void) => {
+    (id: string, patch: RowOv, message: string, onUndo?: () => void, action?: ToastAction) => {
       const prev = liveRows.current[id];
       setRowOv((o) => ({ ...o, [id]: { ...o[id], ...patch } }));
-      toast(message, () => { setRowOv((o) => ({ ...o, [id]: prev })); onUndo?.(); });
+      toast(message, () => { setRowOv((o) => ({ ...o, [id]: prev })); onUndo?.(); }, action);
     },
     [toast],
   );
@@ -458,12 +511,19 @@ export function WorkProvider({ children }: { children: ReactNode }) {
       toast(assignedPage.createToast(title, names[0]), () => { setCreated((c) => c.filter((r) => r.id !== id)); unlog([key]); });
       return;
     }
+    // Activity line for Item Details: who is Owner now, and who was taken off.
+    const what = (id: string) => {
+      const was = items.find((i) => i.id === id)?.assignees ?? [];
+      const gone = was.filter((p) => !picks.includes(p)).map((p) => people[p].name);
+      return itemPage.assignedLine(names) + (gone.length ? ` · removed ${gone.join(", ")}` : "");
+    };
+    const view: ToastAction = { label: assignCopy.viewInAssigned, onClick: () => viewInAssigned(assign.ids) };
     if (assign.ids.every((id) => !isItem(id))) {
       setAssign((a) => ({ ...a, open: false }));
       assign.ids.forEach((id) => {
         const l = linkOf(id);
         const key = `assign-${id}-${++logSeq.current}`;
-        patchRow(id, { owner: picks[0] }, assignCopy.toast(names), () => unlog([key]));
+        patchRow(id, { owner: picks[0] }, assignCopy.toast(names), () => unlog([key]), { label: assignCopy.viewInAssigned, onClick: () => viewInAssigned([id]) });
         addLogs([{ key, segs: [...logPage.assigned(names).slice(0, 1), l.seg, logPage.assigned(names)[1]], ref: l.ref }]);
       });
       return;
@@ -471,7 +531,8 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     const message = assign.ids.length === 1 ? assignCopy.toast(names) : assignCopy.toastMany(assign.ids.length, names);
     setAssign((a) => ({ ...a, open: false }));
     change(assign.ids, (id) => ({ ...live.current[id], assignees: picks }), message, afterAssign.current,
-      assign.ids.map((id) => { const l = linkOf(id); return { key: `assign-${id}-${++logSeq.current}`, segs: [logPage.assigned(names)[0], l.seg, logPage.assigned(names)[1]], ref: l.ref }; }));
+      assign.ids.map((id) => { const l = linkOf(id); return { key: `assign-${id}-${++logSeq.current}`, segs: [logPage.assigned(names)[0], l.seg, logPage.assigned(names)[1]], ref: l.ref, item: id, what: what(id) }; }),
+      view);
   };
 
   const confirmTitle = () => {
@@ -482,7 +543,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   };
 
   const store: Store = {
-    assignedRows: rows, openCreate, openCreateTask, task: (id) => tasks.find((t) => t.id === id), ready: loaded, setRowDue, snoozeFollowUp, editRow, deleteRow,
+    assignedRows: rowsWithAssigned, flash, teamRows, viewInAssigned, openCreate, openCreateTask, task: (id) => tasks.find((t) => t.id === id), ready: loaded, setRowDue, snoozeFollowUp, editRow, deleteRow,
     items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged, actionLog, settings, updateSettings, resetDemo,
     logReport: (on) => { if (on) addLogs([{ key: "report", segs: [logPage.reportText], ref: "#leadership" }]); else unlog(["report"]); },
     item: (id) => items.find((i) => i.id === id),
@@ -533,7 +594,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
 // Outside the provider (the /dev test page) the store is empty and actions do nothing.
 const EMPTY: Store = {
-  assignedRows: [], openCreate: () => {}, openCreateTask: () => {}, task: () => undefined, ready: true, setRowDue: () => {}, snoozeFollowUp: () => {}, editRow: () => {}, deleteRow: () => {},
+  assignedRows: [], flash: [], teamRows: teamProgress.rows, viewInAssigned: () => {}, openCreate: () => {}, openCreateTask: () => {}, task: () => undefined, ready: true, setRowDue: () => {}, snoozeFollowUp: () => {}, editRow: () => {}, deleteRow: () => {},
   items: baseItems, item: (id) => baseItems.find((i) => i.id === id), count: (_k, n) => n,
   openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {}, actionLog: [], logReport: () => {}, settings: defaultSettings, updateSettings: () => {}, resetDemo: () => {},
 };

@@ -53,6 +53,9 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
         { when: `Today, ${task.createdAt}`, who: "AS", what: createTaskCopy.activity },
       ]
     : detail?.timeline;
+  // Assignments made in WorkRadar show up in Activity straight away (Undo removes them again).
+  const liveActivity = work.actionLog.filter((e) => e.item === item.id && e.what).map((e) => ({ when: `Today, ${e.time}`, who: "AS", what: e.what! }));
+  const activity = liveActivity.length || timeline ? [...liveActivity, ...(timeline ?? [])] : undefined;
   const openSource = () => toast(feedPage.itemToast.openIn(item.src, item.ref));
 
   return (
@@ -137,13 +140,13 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
           )}
 
           {/* 6. Activity */}
-          {timeline && (
+          {activity && (
             <Card className="p-5">
               <h3 className="text-[16px] font-semibold">{copy.timelineTitle}</h3>
               <ol className="mt-4">
-                {timeline.map((t, i) => (
+                {activity.map((t, i) => (
                   <li key={t.when + t.what} className="relative flex gap-3 pb-5 last:pb-0">
-                    {i < timeline.length - 1 && <span aria-hidden className="absolute bottom-0 left-[13px] top-7 w-px bg-line" />}
+                    {i < activity.length - 1 && <span aria-hidden className="absolute bottom-0 left-[13px] top-7 w-px bg-line" />}
                     <Avatar id={t.who} />
                     <div className="min-w-0">
                       <p className="text-[14px] leading-5"><b className="font-semibold">{people[t.who].name}</b> {t.what}</p>

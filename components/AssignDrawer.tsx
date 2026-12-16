@@ -5,7 +5,7 @@ import { Button } from "./Button";
 import { Drawer } from "./Drawer";
 import { PeoplePicker } from "./PeoplePicker";
 import { cachedAssign } from "@/lib/ai-cache";
-import { assignCopy as t, assignSuggestions, type FeedItem } from "@/data/mock-data";
+import { assignCopy as t, assignSuggestions, people, type FeedItem } from "@/data/mock-data";
 
 /** Right drawer to pick who gets the task(s). Nothing is pre-selected: the manager picks; the first pick is the Owner. */
 export function AssignDrawer({
@@ -24,10 +24,31 @@ export function AssignDrawer({
   onClose: () => void;
   onConfirm: (picks: string[], title: string) => void;
 }) {
-  const [picks, setPicks] = useState<string[]>([]);
-  const [title, setTitle] = useState("");
   const single = targets.length === 1 ? targets[0] : undefined;
+  // The drawer opens with the task's people already picked (Owner first), so saving never drops anyone by accident.
+  const current = single && !create ? single.assignees : [];
+  const [picks, setPicks] = useState<string[]>(current);
+  const [title, setTitle] = useState("");
   const suggestion = single ? cachedAssign(single.id) ?? assignSuggestions[single.id] : undefined;
+
+  const nm = (ids: string[]) => ids.map((id) => people[id].name);
+  const changed = picks.length !== current.length || picks.some((id, i) => id !== current[i]);
+  const summary: string[] = [];
+  if (picks.length && (changed || create)) {
+    const [owner, ...rest] = picks;
+    const line = [
+      !current.length || create ? t.summary.owner(people[owner].name)
+        : owner === current[0] ? t.summary.ownerStays(people[owner].name)
+        : t.summary.ownerChanged(people[current[0]].name, people[owner].name),
+    ];
+    const stays = rest.filter((id) => current.includes(id));
+    const added = rest.filter((id) => !current.includes(id));
+    if (stays.length) line.push(t.summary.stays(nm(stays)));
+    if (added.length) line.push(t.summary.added(nm(added)));
+    summary.push(line.join(" · "));
+  }
+  const removed = current.filter((id) => !picks.includes(id));
+  if (removed.length && picks.length) summary.push(t.summary.removed(nm(removed)));
 
   const toggle = (id: string) => setPicks((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -39,7 +60,13 @@ export function AssignDrawer({
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>{t.cancel}</Button>
-          <Button disabled={picks.length === 0 || (create && !title.trim())} title={picks.length === 0 ? t.pickTip : undefined} onClick={() => onConfirm(picks, title.trim())}>{t.assign}</Button>
+          <Button
+            disabled={picks.length === 0 || (create && !title.trim()) || (current.length > 0 && !changed)}
+            title={picks.length === 0 ? t.pickTip : current.length > 0 && !changed ? t.unchangedTip : undefined}
+            onClick={() => onConfirm(picks, title.trim())}
+          >
+            {current.length > 0 ? t.save : t.assign}
+          </Button>
         </>
       }
     >
@@ -70,8 +97,14 @@ export function AssignDrawer({
         onToggle={toggle}
         openCount={openCount}
         addFor={(id) => (create ? 1 : targets.filter((i) => !i.assignees.includes(id)).length)}
+        current={current}
         aiPick={suggestion?.who}
       />
+      {summary.length > 0 && (
+        <div className="mt-3 rounded-control bg-tile px-3 py-2 text-[13px]" aria-live="polite">
+          {summary.map((line) => <p key={line}>{line}</p>)}
+        </div>
+      )}
     </Drawer>
   );
 }

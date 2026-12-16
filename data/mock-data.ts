@@ -360,7 +360,20 @@ export const assignCopy = {
   none: "No one matches your search.",
   cancel: "Cancel",
   assign: "Assign",
+  save: "Save",
+  unchangedTip: "Nothing has changed yet",
   pickTip: "Pick at least one person",
+  viewInAssigned: "View in Assigned",
+  summary: {
+    owner: (name: string) => `Owner: ${name}`,
+    ownerStays: (name: string) => `Owner: ${name} stays`,
+    ownerChanged: (from: string, to: string) => `Owner: ${from} → ${to}`,
+    stays: (names: string[]) => `${names.join(", ")} ${names.length > 1 ? "stay" : "stays"}`,
+    added: (names: string[]) => `${names.join(", ")} added`,
+    removed: (names: string[]) => `Removed: ${names.join(", ")}`,
+    freesUp: (n: number) => `${n} open → ${n - 1} · frees up`,
+    plain: (n: number) => `${n} open`,
+  },
   pickLabel: (name: string) => `Pick ${name}`,
   workload: {
     free: (n: number, after: number) => `${n} open → ${after} · stays free`,
@@ -368,11 +381,10 @@ export const assignCopy = {
     over: (n: number, after: number) => `${n} open → ${after} · overloaded`,
     busyFrom: 4,
     overFrom: 6,
-    already: (n: number) => `${n} open · already on this task`,
     colors: { free: "#17663A", busy: "#6B4E00", over: "#A1170F" },
   },
-  toast: (names: string[]) => `Assigned to ${names[0]}${names.length > 1 ? ` + ${names.length - 1}` : ""}`,
-  toastMany: (n: number, names: string[]) => `${n} ${n === 1 ? "task" : "tasks"} assigned to ${names[0]}${names.length > 1 ? ` + ${names.length - 1}` : ""}`,
+  toast: (names: string[]) => `Assigned to ${names[0]} (Owner)${names.length > 1 ? ` + ${names.length - 1}` : ""}`,
+  toastMany: (n: number, names: string[]) => `${n} ${n === 1 ? "task" : "tasks"} assigned to ${names[0]} (Owner)${names.length > 1 ? ` + ${names.length - 1}` : ""}`,
 };
 export const doneBanner = {
   text: (stamp: string) => `Marked done · ${stamp}`,
@@ -861,6 +873,7 @@ export const assignedPage = {
   noDue: "Not set",
   // Copy for rows that finish or snooze elsewhere (feed, Item Details).
   doneUpdate: "Done just now",
+  assignedUpdate: "Assigned just now",
   newRow: { assigned: "15 Dec", update: "Created today" },
   nudge: "Nudge",
   nudgeDone: "Nothing to nudge. This task is done.",
@@ -962,7 +975,7 @@ export const reportsPage = {
 export type LogSeg = string | { id: string; label: string };
 export type LogDay = "today" | "yesterday" | "dec13";
 export type LogSource = Source | "WorkRadar";
-export type LogEvent = { id: string; day: LogDay; time: string; who: string; src: LogSource; segs: LogSeg[]; ref: string; note?: string };
+export type LogEvent = { id: string; day: LogDay; time: string; who: string; src: LogSource; segs: LogSeg[]; ref: string; note?: string; item?: string; what?: string };
 
 const REF_RE = /(PR #\d+|[A-Z]{2,4}-\d+|#[a-z-]+)/g;
 /** Turn a sentence into segments. Refs that match a feed item become links; the first ref found is returned for the right-hand column. */

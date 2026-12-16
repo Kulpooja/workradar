@@ -15,26 +15,38 @@ export function PeoplePicker({
   onToggle,
   openCount,
   addFor,
+  current = [],
   aiPick,
   hint = t.hint,
 }: {
   picks: string[];
   onToggle: (id: string) => void;
   openCount: (personId: string) => number;
+  /** How many open tasks this action adds to a person. */
   addFor: (personId: string) => number;
+  /** People already on the task. They stay in the list (even you) and show their selection instead of a label. */
+  current?: string[];
   aiPick?: string;
   hint?: string;
 }) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-  const list = team
+  const list = [...team, ...current.filter((id) => id === me.id).map((id) => people[id])]
     .filter((p) => !q || p.name.toLowerCase().includes(q) || p.role.toLowerCase().includes(q))
-    .sort((a, b) => Number(b.id === aiPick) - Number(a.id === aiPick));
+    // People already on the task first (Owner first), then the AI pick. The order does not change while you tick boxes.
+    .sort((a, b) => {
+      const rank = (id: string) => (current.includes(id) ? current.indexOf(id) : id === aiPick ? current.length : current.length + 1);
+      return rank(a.id) - rank(b.id);
+    });
 
   const workload = (id: string) => {
     const n = openCount(id);
     const add = addFor(id);
-    if (add === 0) return { text: t.workload.already(n), color: t.workload.colors.free };
+    if (current.includes(id)) {
+      // Already on the task: unchanged while picked, lighter if they would be taken off.
+      return { text: picks.includes(id) ? t.summary.plain(n) : t.summary.freesUp(n), color: t.workload.colors.free };
+    }
+    if (add === 0) return { text: t.summary.plain(n), color: t.workload.colors.free };
     const after = n + add;
     if (after >= t.workload.overFrom) return { text: t.workload.over(n, after), color: t.workload.colors.over };
     if (after >= t.workload.busyFrom) return { text: t.workload.busy(n, after), color: t.workload.colors.busy };

@@ -82,6 +82,9 @@ function Row({ row }: { row: AssignedRowView }) {
   const owner = people[row.owner];
   const Icon = row.src === "WorkRadar" ? RadarMark : SOURCE_ICON[row.src];
   const nudged = work.nudged.has(row.id);
+  const flash = work.flash.includes(row.id); // soft highlight after "View in Assigned"
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => { if (flash) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [flash]);
   const done = row.stage === "done";
   const [n, total] = row.progress;
 
@@ -93,7 +96,7 @@ function Row({ row }: { row: AssignedRowView }) {
   };
 
   return (
-    <li role="row" className={`${GRID} h-14 border-b border-line px-4 text-[14px] transition-colors last:border-b-0 hover:bg-[#FBF8F3]`}>
+    <li ref={ref} role="row" className={`${GRID} h-14 border-b border-line px-4 text-[14px] transition-colors duration-500 last:border-b-0 ${flash ? "bg-[#FFF1EA]" : "hover:bg-[#FBF8F3]"}`}>
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-tile text-text-3" title={row.src}><Icon size={18} /></span>
         {row.href ? (
