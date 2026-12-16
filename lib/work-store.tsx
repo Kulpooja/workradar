@@ -2,14 +2,17 @@
 // One shared, in-memory store for the three manager actions (Assign, Mark Done, Snooze).
 // Every page reads items and counts from here, so they always agree. Undo restores the exact previous state.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { Button } from "@/components/Button";
+import { Modal } from "@/components/Modal";
 import { AssignDrawer } from "@/components/AssignDrawer";
 import { useToast } from "@/components/Toast";
 import {
-  actionCopy, assignCopy, doneBanner, feed, feedPage, people, snoozeWhen,
+  actionCopy, assignCopy, doneBanner, feed, feedPage, itemDetails, people, snoozeWhen, subtaskCopy,
   type FeedItem,
 } from "@/data/mock-data";
 
+export type Subtask = { title: string; done: boolean; added?: boolean };
 export type Status = "open" | "done" | "snoozed";
 export type WorkItem = FeedItem & { status: Status; baseChip: string };
 export type TabKey = "priority" | "blocked" | "reviews" | "due" | "snoozed" | "done" | "assigned";
@@ -49,6 +52,13 @@ type Store = {
   count: (key: TabKey, mockCount: number) => number;
   openCount: (personId: string) => number;
   markDone: (ids: string[], after?: () => void) => void;
+  /** Mark Done with the soft check: asks first if any subtask is still open. */
+  requestDone: (ids: string[], after?: () => void) => void;
+  subtasks: (id: string) => Subtask[];
+  toggleSubtask: (id: string, index: number) => void;
+  addSubtask: (id: string, title: string) => void;
+  /** Id of the item whose Subtasks card should flash right now. */
+  highlight: string | null;
   /** Put items back to the state they had before Mark Done. `quiet` skips the toast. */
   reopen: (ids: string[], quiet?: boolean) => void;
   snooze: (ids: string[], option: string, after?: () => void) => void;
@@ -61,6 +71,11 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [overrides, setOverrides] = useState<Overrides>({});
   const [assign, setAssign] = useState<{ ids: string[]; open: boolean; seq: number }>({ ids: [], open: false, seq: 0 });
+  const [subs, setSubs] = useState<Record<string, Subtask[]>>({});
+  const [confirm, setConfirm] = useState<{ ids: string[]; after?: () => void } | null>(null);
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const router = useRouter();
+  const path = usePathname();
   const afterAssign = useRef<(() => void) | undefined>(undefined);
   const live = useRef(overrides);
   useEffect(() => { live.current = overrides; }, [overrides]);
@@ -134,6 +149,28 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     [change],
   );
 
+  const subtasks = useCallback(
+    (id: string): Subtask[] => subs[id] ?? itemDetails[id]?.subtasks ?? [],
+    [subs],
+  );
+  const toggleSubtask = (id: string, index: number) =>
+    setSubs((s) => ({ ...s, [id]: subtasks(id).map((t, i) => (i === index ? { ...t, done: !t.done } : t)) }));
+  const addSubtask = (id: string, title: string) =>
+    setSubs((s) => ({ ...s, [id]: [...subtasks(id), { title, done: false, added: true }] }));
+
+  const requestDone = (ids: string[], after?: () => void) => {
+    if (ids.some((id) => subtasks(id).some((t) => !t.done))) setConfirm({ ids, after });
+    else markDone(ids, after);
+  };
+  const reviewSubtasks = () => {
+    const id = confirm?.ids.find((i) => subtasks(i).some((t) => !t.done));
+    setConfirm(null);
+    if (!id) return;
+    if (path !== `/item/${id}`) router.push(`/item/${id}`);
+    setHighlight(id);
+    setTimeout(() => setHighlight(null), 1800);
+  };
+
   const openAssign = useCallback((ids: string[], after?: () => void) => {
     afterAssign.current = after;
     setAssign((a) => ({ ids, open: true, seq: a.seq + 1 }));
@@ -146,14 +183,37 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     change(assign.ids, (id) => ({ ...live.current[id], assignees: picks }), message, afterAssign.current);
   };
 
+  const confirmTitle = () => {
+    if (!confirm) return "";
+    const withOpen = confirm.ids.filter((id) => subtasks(id).some((t) => !t.done));
+    if (confirm.ids.length === 1) { const all = subtasks(confirm.ids[0]); return subtaskCopy.confirmTitle(all.filter((t) => !t.done).length, all.length); }
+    return subtaskCopy.confirmTitleMany(withOpen.length);
+  };
+
   const store: Store = {
-    items, count, openCount, markDone, reopen, snooze, openAssign,
+    items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign,
     item: (id) => items.find((i) => i.id === id),
   };
 
   return (
     <Ctx.Provider value={store}>
       {children}
+      <Modal open={!!confirm} onClose={() => setConfirm(null)} title={confirmTitle()} titleId="done-check-title">
+        <ul className="mt-3 space-y-1.5 text-[14px]">
+          {confirm?.ids.length === 1
+            ? subtasks(confirm.ids[0]).filter((t) => !t.done).map((t, i) => (
+                <li key={t.title + i} className="flex gap-2"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-text-3" />{t.title}</li>
+              ))
+            : confirm?.ids.filter((id) => subtasks(id).some((t) => !t.done)).map((id) => {
+                const all = subtasks(id);
+                return <li key={id}>{subtaskCopy.confirmOpenLine(items.find((i) => i.id === id)?.title ?? id, all.filter((t) => !t.done).length, all.length)}</li>;
+              })}
+        </ul>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="secondary" onClick={reviewSubtasks}>{subtaskCopy.review}</Button>
+          <Button onClick={() => { const c = confirm; setConfirm(null); if (c) markDone(c.ids, c.after); }}>{subtaskCopy.doneAnyway}</Button>
+        </div>
+      </Modal>
       <AssignDrawer
         key={assign.seq}
         open={assign.open}
@@ -169,7 +229,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 // Outside the provider (the /dev test page) the store is empty and actions do nothing.
 const EMPTY: Store = {
   items: baseItems, item: (id) => baseItems.find((i) => i.id === id), count: (_k, n) => n,
-  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, reopen: () => {}, snooze: () => {}, openAssign: () => {},
+  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {},
 };
 export const useWork = () => useContext(Ctx) ?? EMPTY;
 
@@ -181,7 +241,7 @@ export function useItemActions() {
   return {
     onOpen: (i: FeedItem) => router.push(`/item/${i.id}`),
     onAssign: (i: FeedItem) => work.openAssign([i.id]),
-    onMarkDone: (i: FeedItem) => work.markDone([i.id]),
+    onMarkDone: (i: FeedItem) => work.requestDone([i.id]),
     onSnooze: (i: FeedItem, option: string) => work.snooze([i.id], option),
     onBookSlot: (i: FeedItem) => toast(feedPage.itemToast.bookSlot(i.title)),
     onOpenSource: (i: FeedItem) => toast(feedPage.itemToast.openIn(i.src, i.ref)),

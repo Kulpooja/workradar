@@ -78,7 +78,7 @@ export function TopBar() {
             onClick={() => {
               if (!itemId) toast(meta.toast ?? dashboardCopy.createTaskToast);
               else if (openItem?.status === "done") work.reopen([itemId]);
-              else work.markDone([itemId]);
+              else work.requestDone([itemId]);
             }}
           >
             {meta.plus && <Plus size={16} />}

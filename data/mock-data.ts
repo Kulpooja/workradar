@@ -343,6 +343,19 @@ export const doneBanner = {
   reopen: "Reopen",
   reopenToast: "Item reopened",
 };
+export const subtaskCopy = {
+  add: "+ Add subtask",
+  inputLabel: "New subtask",
+  inputPlaceholder: "Describe the subtask, then press Enter",
+  addedNote: "Added in WorkRadar",
+  confirmTitle: (open: number, total: number) => `${open} of ${total} subtasks are still open`,
+  confirmTitleMany: (n: number) => `${n} items still have open subtasks`,
+  confirmOpenLine: (title: string, open: number, total: number) => `${title}: ${open} of ${total} open`,
+  review: "Review Subtasks",
+  doneAnyway: "Mark Done Anyway",
+  allDone: "All subtasks are done. Mark this as done?",
+  markDone: "Mark Done",
+};
 export const actionCopy = {
   doneChip: "Done",
   snoozedChip: (when: string) => `Snoozed · ${when}`,

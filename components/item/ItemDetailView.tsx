@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,7 +17,7 @@ import { SnoozeButton } from "@/components/SnoozeMenu";
 import { useToast } from "@/components/Toast";
 import { useWork, type WorkItem } from "@/lib/work-store";
 import { ScrollArea } from "@/components/shell/ScrollArea";
-import { doneBanner, doneStamp, feedPage, itemDetails, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
+import { doneBanner, doneStamp, feedPage, itemDetails, subtaskCopy, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
 
 const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
   GitHub: GithubLogo, Slack: SlackLogo, Email: EnvelopeSimple, Jira: JiraMark,
@@ -81,7 +81,7 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
           {/* 5. Subtasks + Blocks */}
           {detail && (
             <div className="grid gap-4 md:grid-cols-2">
-              <Subtasks initial={detail.subtasks} />
+              <Subtasks id={item.id} />
               <Card className="p-5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[16px] font-semibold">{copy.blocksTitle}</h3>
@@ -169,6 +169,9 @@ function DoneBanner({ item }: { item: WorkItem }) {
 function AiSection({ item }: { item: WorkItem }) {
   const detail = itemDetails[item.id];
   const toast = useToast();
+  const work = useWork();
+  const subs = work.subtasks(item.id);
+  const allSubtasksDone = item.status === "open" && subs.length > 0 && subs.every((t) => t.done);
   const [open, setOpen] = useState(false);
   const [nudgeOpen, setNudgeOpen] = useState(false);
   const [nudged, setNudged] = useState(false);
@@ -217,6 +220,13 @@ function AiSection({ item }: { item: WorkItem }) {
             ) : (
               <p className="mt-1">{stuck}</p>
             )}
+          </div>
+        )}
+
+        {allSubtasksDone && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-ai-line pt-3">
+            <p>{subtaskCopy.allDone}</p>
+            <Button size="sm" onClick={() => work.requestDone([item.id])}>{subtaskCopy.markDone}</Button>
           </div>
         )}
 
@@ -315,23 +325,68 @@ function PinnedNote({ note }: { note: NonNullable<(typeof itemDetails)[string]>[
 }
 
 /* ---------- Subtasks ---------- */
-function Subtasks({ initial }: { initial: { title: string; done: boolean }[] }) {
-  const [done, setDone] = useState(() => initial.map((s) => s.done));
-  const count = done.filter(Boolean).length;
+function Subtasks({ id }: { id: string }) {
+  const work = useWork();
+  const list = work.subtasks(id);
+  const count = list.filter((s) => s.done).length;
+  const [adding, setAdding] = useState(false);
+  const [text, setText] = useState("");
+  const card = useRef<HTMLDivElement>(null);
+  const flash = work.highlight === id;
+
+  useEffect(() => {
+    if (flash) card.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [flash]);
+
+  const submit = () => {
+    const t = text.trim();
+    if (!t) return;
+    work.addSubtask(id, t);
+    setText("");
+  };
+
   return (
-    <Card className="p-5">
-      <div className="flex items-center justify-between">
-        <h3 className="text-[16px] font-semibold">{copy.subtasksTitle}</h3>
-        <span className="text-[13px] text-text-2" aria-live="polite">{count}/{initial.length}</span>
+    <Card className={`p-5 transition-shadow duration-500 ${flash ? "!border-flame shadow-[0_0_0_3px_rgba(210,62,0,.25)]" : ""}`}>
+      <div ref={card} className="scroll-mt-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[16px] font-semibold">{copy.subtasksTitle}</h3>
+          <span className="text-[13px] text-text-2" aria-live="polite">{count}/{list.length}</span>
+        </div>
+        <ul className="mt-3 space-y-1">
+          {list.map((s, i) => (
+            <li key={s.title + i} className="py-1.5">
+              <div className="flex items-center gap-3">
+                <Checkbox checked={s.done} onChange={() => work.toggleSubtask(id, i)} label={copy.subtaskLabel(s.title)} />
+                <span className={`text-[14px] ${s.done ? "text-text-2 line-through" : ""}`}>{s.title}</span>
+              </div>
+              {s.added && <p className="ml-[30px] text-[12px] text-text-2">{subtaskCopy.addedNote}</p>}
+            </li>
+          ))}
+        </ul>
+        {adding ? (
+          <input
+            autoFocus
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") { e.preventDefault(); submit(); }
+              if (e.key === "Escape") { e.stopPropagation(); setAdding(false); setText(""); }
+            }}
+            onBlur={() => { if (!text.trim()) setAdding(false); }}
+            aria-label={subtaskCopy.inputLabel}
+            placeholder={subtaskCopy.inputPlaceholder}
+            className="mt-2 h-9 w-full rounded-control border border-line-strong bg-white px-3 text-[14px] outline-none placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="mt-2 cursor-pointer rounded-sm text-[14px] font-medium text-flame hover:text-flame-hover hover:underline"
+          >
+            {subtaskCopy.add}
+          </button>
+        )}
       </div>
-      <ul className="mt-3 space-y-1">
-        {initial.map((s, i) => (
-          <li key={s.title} className="flex items-center gap-3 py-1.5">
-            <Checkbox checked={done[i]} onChange={() => setDone((d) => d.map((v, j) => (j === i ? !v : v)))} label={copy.subtaskLabel(s.title)} />
-            <span className={`text-[14px] ${done[i] ? "text-text-2 line-through" : ""}`}>{s.title}</span>
-          </li>
-        ))}
-      </ul>
     </Card>
   );
 }

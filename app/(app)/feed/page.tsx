@@ -36,7 +36,7 @@ export default function Feed() {
   const ids = chosen.map((i) => i.id);
   const clear = () => setSelected(new Set());
   const bulkAssign = () => count > 0 && work.openAssign(ids, clear);
-  const bulkDone = () => count > 0 && work.markDone(ids, clear);
+  const bulkDone = () => count > 0 && work.requestDone(ids, clear);
   const bulkSnooze = (option: string) => work.snooze(ids, option, clear);
 
   return (
