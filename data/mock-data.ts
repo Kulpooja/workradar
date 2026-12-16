@@ -858,4 +858,9 @@ export const reportsPage = {
   currentWeek: "Week of 8–15 Dec",
   past: ["Week of 1–8 Dec", "Week of 24 Nov–1 Dec", "Week of 17–24 Nov"],
   sent: "Sent",
+  sentBanner: "Sent to #leadership · 16 Dec 2026, 22:07 · 12 people",
+  undo: "Undo",
+  sentButton: "Sent",
+  newDraft: "Start New Draft",
+  newDraftToast: "New draft started from the AI version",
 };

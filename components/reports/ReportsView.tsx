@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { CaretRight } from "@phosphor-icons/react";
+import { Check, CaretRight } from "@phosphor-icons/react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
@@ -23,7 +23,8 @@ export function ReportsView() {
   const [range, setRange] = useState("10D");
   const [draft, setDraft] = useState(AI_DRAFT);
   const [confirm, setConfirm] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(false); // the card shows the sent state
+  const [inPast, setInPast] = useState(false); // the week is listed in Past Reports
   const edited = draft !== AI_DRAFT;
 
   const kpis = t.kpis.map((k) => (k.id === "blocked" ? { ...k, value: String(work.count("blocked", t.blockedFallback)) } : k));
@@ -36,7 +37,14 @@ export function ReportsView() {
   const send = () => {
     setConfirm(false);
     setSent(true);
-    toast(t.sentToast, () => setSent(false));
+    setInPast(true);
+    toast(t.sentToast, unsend);
+  };
+  const unsend = () => { setSent(false); setInPast(false); };
+  const startNew = () => {
+    setSent(false);
+    setDraft(AI_DRAFT);
+    toast(t.newDraftToast);
   };
 
   return (
@@ -123,12 +131,19 @@ export function ReportsView() {
         </Card>
 
         <Card className="border-ai-line bg-ai-bg p-5">
+          {sent && (
+            <div role="status" className="-mx-5 -mt-5 mb-4 flex items-center gap-3 rounded-t-card border-b border-[#BFE3CC] bg-[#E6F5EB] px-5 py-3 text-[14px] text-[#17663A]">
+              <Check size={18} weight="bold" aria-hidden />
+              <span className="flex-1 font-medium">{t.sentBanner}</span>
+              <button type="button" onClick={unsend} className="cursor-pointer rounded-sm font-semibold underline-offset-2 hover:underline">{t.undo}</button>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-ai-icon text-white"><Sparkle size={18} /></div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-[18px] font-semibold">{t.draftTitle}</h3>
-                {edited && <Chip>{t.edited}</Chip>}
+                {edited && !sent && <Chip>{t.edited}</Chip>}
               </div>
               <p className="text-[13px] text-text-2">{t.draftSub}</p>
             </div>
@@ -136,14 +151,19 @@ export function ReportsView() {
           <textarea
             aria-label={t.draftLabel}
             value={draft}
+            readOnly={sent}
             onChange={(e) => setDraft(e.target.value)}
             rows={16}
             className="mt-4 w-full resize-y rounded-control border border-ai-line bg-white p-3 text-[14px] leading-6 text-espresso focus:outline-2 focus:outline-offset-2 focus:outline-flame"
           />
           <p className="mt-2 text-[12px] text-text-2">{wu.note} · {ui.ai.note}</p>
           <div className="mt-3 flex justify-end gap-2">
-            <Button variant="secondary" onClick={regenerate}>{t.regenerate}</Button>
-            <Button onClick={() => setConfirm(true)}>{t.send}</Button>
+            <Button variant="secondary" onClick={sent ? startNew : regenerate}>{sent ? t.newDraft : t.regenerate}</Button>
+            {sent ? (
+              <Button disabled className="gap-1.5"><Check size={16} weight="bold" aria-hidden />{t.sentButton}</Button>
+            ) : (
+              <Button onClick={() => setConfirm(true)}>{t.send}</Button>
+            )}
           </div>
         </Card>
 
@@ -158,7 +178,7 @@ export function ReportsView() {
         <Card className="p-5">
           <h3 className="text-[16px] font-semibold">{t.pastTitle}</h3>
           <ul className="mt-2 divide-y divide-line">
-            {[...(sent ? [t.currentWeek] : []), ...t.past].map((w) => (
+            {[...(inPast ? [t.currentWeek] : []), ...t.past].map((w) => (
               <li key={w}>
                 <button
                   type="button"

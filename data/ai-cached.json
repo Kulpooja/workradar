@@ -143,7 +143,7 @@
 
   "weekly_update": {
     "task": "weekly_update",
-    "title": "Team update · week of 14 Dec 2026",
+    "title": "Team update · week of 8–15 Dec 2026",
     "sections": [
       { "heading": "Highlights", "lines": ["We shipped 10 items this week, 3 more than last week, including Webhook retries and the 4.2 release notes.", "Blockers are clearing much faster: the time from an item arriving to someone acting on it is down from 9.5 hours to 1.6."] },
       { "heading": "Risks", "lines": ["The API rate-limit fix is waiting on a spec sign-off, and 3 tasks depend on it.", "The staging pipeline needs infra access before the 16 Dec release."] },
