@@ -59,7 +59,7 @@ export function TopBar() {
           )}
         </IconButton>
         {meta?.action && (
-          <Button size="sm" className="gap-1.5" onClick={() => toast(dashboardCopy.createTaskToast)}>
+          <Button size="sm" className="gap-1.5" onClick={() => toast(meta.toast ?? dashboardCopy.createTaskToast)}>
             {meta.plus && <Plus size={16} />}
             {meta.action}
           </Button>

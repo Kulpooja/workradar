@@ -122,25 +122,122 @@ export const yesterdayAssignments = [
   { task: "Release notes 4.2", who: "RV", progress: "Done", pct: 100 },
 ];
 
-// ---------- Item Details (PR #482) ----------
-export const itemDetail = {
+// ---------- Item Details ----------
+// Full detail exists for pr-482. Other ids use the same page with their feed data;
+// sections without data here are hidden.
+export type ItemDetailData = {
+  id: string;
+  aiSummary: string;
+  freeSlot: string;
+  opened: string;
+  chips: string[];
+  progress: { label: string; date?: string; state: "done" | "current" | "todo" }[];
+  blocker: { headline: string; short: string; rows: { label: string; value: string }[] };
+  pinnedNote: { text: string; by: string; when: string };
+  details: {
+    owner: { id: string; role: string; star: boolean };
+    collaborators: string[];
+    waitingOn: { id: string };
+    due: string;
+    priorityChip: string;
+    source: string;
+  };
+  subtasks: { title: string; done: boolean }[];
+  blocks: { title: string; href: string }[];
+  timeline: { when: string; who: string; what: string }[];
+};
+
+export const itemDetail: ItemDetailData = {
   id: "pr-482",
   aiSummary: "Rate-limit fix for the public API. Code review is done; it waits on Kavya Menon’s spec sign-off for 2 days and blocks 3 tasks.",
   freeSlot: "Kavya Menon and Vikram Nair are both free at 11:45 today.",
   opened: "Opened 10 Dec 2026 by Vikram Nair",
+  chips: ["Blocked 2 days", "P1 · Blocks 3 tasks"],
+  progress: [
+    { label: "Assigned", date: "11 Dec", state: "done" },
+    { label: "Picked Up", date: "11 Dec", state: "done" },
+    { label: "In Progress", date: "12 Dec", state: "done" },
+    { label: "In Review", date: "13 Dec · 2d", state: "current" },
+    { label: "Done", state: "todo" },
+  ],
+  blocker: {
+    headline: "Blocked on Kavya Menon’s sign-off · 2 days",
+    short: "she’s waiting on load-test numbers, and that task hasn’t started.",
+    rows: [
+      { label: "Blocked On", value: "Spec sign-off from Kavya Menon (Product Manager)" },
+      { label: "Since", value: "13 Dec 2026, 16:20 · 2 days · rule: sign-off waiting over 24 working hours" },
+      { label: "Why Stuck", value: "Kavya Menon asked for load-test numbers before signing (Slack #api-team, 14 Dec). The load-test subtask has not started." },
+      { label: "Impact", value: "Blocks 3 tasks: Webhook retries, Login v2 API, Admin dashboard" },
+      { label: "Sources", value: "GitHub PR #482 · Slack #api-team · Jira MOB-219" },
+    ],
+  },
+  pinnedNote: { text: "Ship behind the feature flag. Rahul Verma runs regression before merge.", by: "AS", when: "12 Dec 2026, 10:05" },
+  details: {
+    owner: { id: "VN", role: "Senior Backend Engineer", star: true },
+    collaborators: ["MB"],
+    waitingOn: { id: "KM" },
+    due: "17 Dec 2026",
+    priorityChip: "P1 · Blocks 3 tasks",
+    source: "GitHub PR #482",
+  },
   subtasks: [
     { title: "Add token-bucket limiter", done: true },
     { title: "Spec sign-off from Kavya Menon", done: false },
     { title: "Load-test at 2× traffic", done: false },
     { title: "Update API docs", done: false },
   ],
-  blocks: ["Partner API launch", "Mobile sync retry", "Usage dashboard"],
+  blocks: ["Webhook retries", "Login v2 API", "Admin dashboard"].map((title) => ({ title, href: `/search?q=${encodeURIComponent(title)}` })),
   timeline: [
     { when: "Today, 10:06", who: "VN", what: "pushed 2 commits" },
     { when: "13 Dec 2026, 16:20", who: "VN", what: "requested sign-off from Kavya Menon" },
     { when: "11 Dec 2026, 10:05", who: "AS", what: "assigned Vikram Nair (Owner) and Meghna Bose · marked Urgent" },
     { when: "10 Dec 2026, 09:12", who: "VN", what: "opened PR #482" },
   ],
+};
+export const itemDetails: Record<string, ItemDetailData> = { [itemDetail.id]: itemDetail };
+
+export const itemPage = {
+  openIn: (src: string) => `Open in ${src}`,
+  assign: "Assign",
+  snooze: "Snooze",
+  comingNext: (a: string) => `${a} will be wired in the next step`,
+  detailsTitle: "Details",
+  editDetails: "Edit Details",
+  editToast: "Editing is designed, not in this MVP",
+  progressTitle: "Progress",
+  noteTitle: "Pinned Note",
+  editNote: "Edit Pinned Note",
+  noteBy: (name: string, when: string) => `${name} · ${when}`,
+  subtasksTitle: "Subtasks",
+  subtaskLabel: (t: string) => `Mark “${t}” done`,
+  blocksTitle: "Blocks",
+  blocksCount: (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`,
+  timelineTitle: "Activity",
+  todo: "To do",
+  blockerLabel: "BLOCKER",
+  showBreakdown: "Show breakdown",
+  hideBreakdown: "Hide breakdown",
+  bookSlot: "Book 15-Min Slot",
+  bookToast: "Calendar booking is designed, not in this MVP",
+  nudge: "Nudge Kavya Menon",
+  nudged: "Nudge Sent",
+  nudgeTitle: "Nudge Kavya Menon",
+  nudgeHint: "Edit the message before sending. Nothing is sent until you press Send.",
+  nudgeVia: "Sends in Slack",
+  nudgeDraft: "Hi Kavya Menon, PR #482 (API rate-limit fix) has waited 2 days on your spec sign-off and blocks 3 tasks. Could you look at it today? Vikram Nair can share the load-test status. Thank you, Ananya",
+  nudgeDraftLabel: "Message",
+  send: "Send",
+  cancel: "Cancel",
+  nudgeToast: "Nudge sent to Kavya Menon in Slack",
+  fields: {
+    owner: "Owner",
+    collaborators: "Collaborators",
+    waitingOn: "Waiting On",
+    due: "Due",
+    priority: "Priority",
+    source: "Source",
+  },
+  ownerTip: "Owner",
 };
 
 // ---------- Search ----------
@@ -234,10 +331,10 @@ export const nav: { group: string; items: NavItem[] }[] = [
 export const settingsNav: NavItem = { href: "/settings", label: "Settings", icon: "settings" };
 
 // Page title and the one contextual primary button, per route.
-export const pageMeta: Record<string, { title: string; action?: string; plus?: boolean }> = {
+export const pageMeta: Record<string, { title: string; action?: string; plus?: boolean; toast?: string }> = {
   "/": { title: "Dashboard", action: "Create Task", plus: true },
   "/feed": { title: "To Do", action: "Create Task", plus: true },
-  "/item": { title: "Item Details", action: "Mark Done" },
+  "/item": { title: "Item Details", action: "Mark Done", toast: "Mark Done will be wired in the next step" },
   "/search": { title: "Search", action: "Create Task", plus: true },
 };
 export const topBar = {

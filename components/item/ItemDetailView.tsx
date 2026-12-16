@@ -1,0 +1,352 @@
+"use client";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import {
+  ArrowSquareOut, CaretDown, Check, EnvelopeSimple, GithubLogo, PencilSimple, PushPin, SlackLogo, Star,
+} from "@phosphor-icons/react";
+import { AIBox } from "@/components/AIBox";
+import { Avatar } from "@/components/Avatar";
+import { Button, IconButton } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { Checkbox } from "@/components/Checkbox";
+import { Chip } from "@/components/Chip";
+import { JiraMark } from "@/components/icons";
+import { Modal } from "@/components/Modal";
+import { useToast } from "@/components/Toast";
+import { ScrollArea } from "@/components/shell/ScrollArea";
+import { feedPage, itemDetails, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
+
+const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
+  GitHub: GithubLogo, Slack: SlackLogo, Email: EnvelopeSimple, Jira: JiraMark,
+};
+const BLUE_LABEL = "#4F6A88";
+const RED = "#D9362B";
+const GREEN = "#2E9E5B";
+
+const metaValue = (item: FeedItem, label: string) => item.meta.find((m) => m.label === label)?.value;
+
+export function ItemDetailView({ item }: { item: FeedItem }) {
+  const detail = itemDetails[item.id];
+  const toast = useToast();
+  const SourceIcon = SOURCE_ICON[item.src];
+
+  const chips = detail?.chips ?? [item.chip];
+  const headerLine = [item.src, item.ref, detail?.opened].filter(Boolean).join(" · ");
+  const openSource = () => toast(feedPage.itemToast.openIn(item.src, item.ref));
+
+  return (
+    <ScrollArea>
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* 1. Header */}
+          <Card className="p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-tile text-text-3" title={item.src}>
+                  <SourceIcon size={22} />
+                </span>
+                {chips.map((c) => <Chip key={c}>{c}</Chip>)}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={() => toast(copy.comingNext(copy.assign))}>{copy.assign}</Button>
+                <Button variant="secondary" size="sm" onClick={() => toast(copy.comingNext(copy.snooze))}>{copy.snooze}</Button>
+              </div>
+            </div>
+            <h2 className="mt-3 text-[24px] font-semibold leading-8">{item.title}</h2>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[14px] text-text-2">
+              <span>{headerLine}</span>
+              <button type="button" onClick={openSource} className="inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium text-flame hover:text-flame-hover hover:underline">
+                {copy.openIn(item.src)}
+                <ArrowSquareOut size={16} />
+              </button>
+            </p>
+          </Card>
+
+          {/* 2. AI box */}
+          <AiSection item={item} />
+
+          {/* 3. Progress */}
+          {detail && <ProgressCard steps={detail.progress} />}
+
+          {/* 4. Pinned note */}
+          {detail && <PinnedNote note={detail.pinnedNote} />}
+
+          {/* 5. Subtasks + Blocks */}
+          {detail && (
+            <div className="grid gap-4 md:grid-cols-2">
+              <Subtasks initial={detail.subtasks} />
+              <Card className="p-5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[16px] font-semibold">{copy.blocksTitle}</h3>
+                  <span className="text-[13px] text-text-2">{copy.blocksCount(detail.blocks.length)}</span>
+                </div>
+                <ul className="mt-3 space-y-1">
+                  {detail.blocks.map((b) => (
+                    <li key={b.title}>
+                      <Link href={b.href} className="-mx-2 flex items-center justify-between gap-2 rounded-control px-2 py-1.5 text-[14px] font-medium text-flame hover:bg-flame-wash hover:text-flame-hover">
+                        {b.title}
+                        <ArrowSquareOut size={16} className="shrink-0" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </div>
+          )}
+
+          {/* 6. Activity */}
+          {detail && (
+            <Card className="p-5">
+              <h3 className="text-[16px] font-semibold">{copy.timelineTitle}</h3>
+              <ol className="mt-4">
+                {detail.timeline.map((t, i) => (
+                  <li key={t.when + t.what} className="relative flex gap-3 pb-5 last:pb-0">
+                    {i < detail.timeline.length - 1 && <span aria-hidden className="absolute bottom-0 left-[13px] top-7 w-px bg-line" />}
+                    <Avatar id={t.who} />
+                    <div className="min-w-0">
+                      <p className="text-[14px] leading-5"><b className="font-semibold">{people[t.who].name}</b> {t.what}</p>
+                      <p className="text-[12px] text-text-2">{t.when}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
+        </div>
+
+        <DetailsCard item={item} />
+      </div>
+    </ScrollArea>
+  );
+}
+
+/* ---------- AI box ---------- */
+function AiSection({ item }: { item: FeedItem }) {
+  const detail = itemDetails[item.id];
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [nudgeOpen, setNudgeOpen] = useState(false);
+  const [nudged, setNudged] = useState(false);
+  const [draft, setDraft] = useState(copy.nudgeDraft);
+  const blocker = detail?.blocker;
+  const stuck = !blocker && item.chip.toLowerCase().startsWith("blocked") ? item.why.stuck : undefined;
+
+  const send = () => {
+    setNudgeOpen(false);
+    setNudged(true);
+    toast(copy.nudgeToast, () => setNudged(false));
+  };
+
+  return (
+    <>
+      <AIBox>
+        <p>{detail?.aiSummary ?? item.why.reason}</p>
+
+        {(blocker || stuck) && (
+          <div className="mt-3">
+            <p className="text-[12px] font-semibold tracking-[.04em]">{copy.blockerLabel}</p>
+            {blocker ? (
+              <>
+                <p className="mt-1"><b className="font-semibold">{blocker.headline}</b>: {blocker.short}</p>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls="blocker-breakdown"
+                  onClick={() => setOpen((o) => !o)}
+                  className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-sm text-[14px] font-medium text-flame hover:text-flame-hover hover:underline"
+                >
+                  {open ? copy.hideBreakdown : copy.showBreakdown}
+                  <CaretDown size={14} weight="bold" className={`transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
+                </button>
+                {open && (
+                  <dl id="blocker-breakdown" className="mt-2 space-y-2">
+                    {blocker.rows.map((r) => (
+                      <div key={r.label} className="grid grid-cols-[96px_1fr] gap-3">
+                        <dt className="text-[13px] font-medium" style={{ color: BLUE_LABEL }}>{r.label}</dt>
+                        <dd className="text-[14px] leading-5">{r.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </>
+            ) : (
+              <p className="mt-1">{stuck}</p>
+            )}
+          </div>
+        )}
+
+        {detail && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-ai-line pt-3">
+            <p>{detail.freeSlot}</p>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                disabled={nudged}
+                onClick={() => setNudgeOpen(true)}
+                className="cursor-pointer rounded-sm text-[14px] font-medium text-flame hover:text-flame-hover hover:underline disabled:cursor-default disabled:text-text-2 disabled:no-underline"
+              >
+                {nudged ? copy.nudged : copy.nudge}
+              </button>
+              <Button variant="secondary" size="sm" onClick={() => toast(copy.bookToast)}>{copy.bookSlot}</Button>
+            </div>
+          </div>
+        )}
+      </AIBox>
+
+      <Modal open={nudgeOpen} onClose={() => setNudgeOpen(false)} title={copy.nudgeTitle} titleId="nudge-title">
+        <p className="mt-1 text-[13px] text-text-2">{copy.nudgeHint}</p>
+        <label htmlFor="nudge-draft" className="mt-4 block text-[13px] font-medium">{copy.nudgeDraftLabel}</label>
+        <textarea
+          id="nudge-draft"
+          data-autofocus
+          rows={6}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          className="mt-1 w-full resize-none rounded-control border border-line-strong bg-white p-3 text-[14px] leading-5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame"
+        />
+        <p className="mt-1 text-[12px] text-text-2">{copy.nudgeVia}</p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setNudgeOpen(false)}>{copy.cancel}</Button>
+          <Button onClick={send} disabled={!draft.trim()}>{copy.send}</Button>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+/* ---------- Progress stepper ---------- */
+function ProgressCard({ steps }: { steps: NonNullable<(typeof itemDetails)[string]>["progress"] }) {
+  return (
+    <Card className="p-5">
+      <h3 className="text-[16px] font-semibold">{copy.progressTitle}</h3>
+      <ol className="mt-4 grid" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map((s, i) => {
+          const last = i === steps.length - 1;
+          return (
+            <li key={s.label} className="relative flex flex-col items-center text-center" aria-current={s.state === "current" ? "step" : undefined}>
+              {!last && (
+                <span aria-hidden className="absolute left-1/2 top-[11px] h-0.5 w-full" style={{ backgroundColor: s.state === "done" ? GREEN : "#E8DFD2" }} />
+              )}
+              <span
+                aria-hidden
+                className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full"
+                style={
+                  s.state === "done" ? { backgroundColor: GREEN, color: "#fff" }
+                  : s.state === "current" ? { backgroundColor: "#fff", border: `2px solid ${RED}` }
+                  : { backgroundColor: "#fff", border: "2px solid #DCD2C3" }
+                }
+              >
+                {s.state === "done" && <Check size={14} weight="bold" />}
+                {s.state === "current" && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: RED }} />}
+              </span>
+              <span className="mt-2 text-[14px] font-medium">{s.label}</span>
+              <span className="text-[12px]" style={{ color: s.state === "current" ? RED : "#6E645B" }}>
+                {s.date ?? copy.todo}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
+  );
+}
+
+/* ---------- Pinned note ---------- */
+function PinnedNote({ note }: { note: NonNullable<(typeof itemDetails)[string]>["pinnedNote"] }) {
+  const toast = useToast();
+  return (
+    <div className="relative rounded-card border border-[#F5E2A3] bg-[#FFFBEF] p-5">
+      <IconButton label={copy.editNote} className="absolute right-4 top-4" onClick={() => toast(copy.editToast)}>
+        <PencilSimple size={16} />
+      </IconButton>
+      <h3 className="flex items-center gap-2 text-[16px] font-semibold"><PushPin size={18} className="text-text-3" />{copy.noteTitle}</h3>
+      <p className="mt-2 pr-10 text-[14px] leading-5">{note.text}</p>
+      <p className="mt-2 flex items-center gap-2 text-[12px] text-text-2">
+        <Avatar id={note.by} className="!h-6 !w-6 !text-[10px]" />
+        {copy.noteBy(people[note.by].name, note.when)}
+      </p>
+    </div>
+  );
+}
+
+/* ---------- Subtasks ---------- */
+function Subtasks({ initial }: { initial: { title: string; done: boolean }[] }) {
+  const [done, setDone] = useState(() => initial.map((s) => s.done));
+  const count = done.filter(Boolean).length;
+  return (
+    <Card className="p-5">
+      <div className="flex items-center justify-between">
+        <h3 className="text-[16px] font-semibold">{copy.subtasksTitle}</h3>
+        <span className="text-[13px] text-text-2" aria-live="polite">{count}/{initial.length}</span>
+      </div>
+      <ul className="mt-3 space-y-1">
+        {initial.map((s, i) => (
+          <li key={s.title} className="flex items-center gap-3 py-1.5">
+            <Checkbox checked={done[i]} onChange={() => setDone((d) => d.map((v, j) => (j === i ? !v : v)))} label={copy.subtaskLabel(s.title)} />
+            <span className={`text-[14px] ${done[i] ? "text-text-2 line-through" : ""}`}>{s.title}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/* ---------- Details column ---------- */
+function DetailsCard({ item }: { item: FeedItem }) {
+  const detail = itemDetails[item.id];
+  const toast = useToast();
+  const f = copy.fields;
+  const rows: { label: string; value: ReactNode }[] = [];
+
+  const person = (id: string, role?: string, star?: boolean) => (
+    <span className="flex items-center gap-2">
+      <Avatar id={id} />
+      <span className="min-w-0">
+        <span className="flex items-center gap-1 text-[14px] font-medium">
+          {people[id].name}
+          {star && <Star size={14} weight="fill" aria-label={copy.ownerTip} className="text-[#C98A00]" />}
+        </span>
+        <span className="block text-[12px] text-text-2">{role ?? people[id].role}</span>
+      </span>
+    </span>
+  );
+
+  if (detail) {
+    const d = detail.details;
+    rows.push({ label: f.owner, value: person(d.owner.id, d.owner.role, d.owner.star) });
+    rows.push({ label: f.collaborators, value: <span className="flex flex-col gap-2">{d.collaborators.map((id) => <span key={id}>{person(id)}</span>)}</span> });
+    rows.push({ label: f.waitingOn, value: person(d.waitingOn.id) });
+    rows.push({ label: f.due, value: <span className="text-[14px]">{d.due}</span> });
+    rows.push({ label: f.priority, value: <Chip>{d.priorityChip}</Chip> });
+    rows.push({ label: f.source, value: <span className="text-[14px]">{d.source}</span> });
+  } else {
+    rows.push({ label: f.owner, value: person(item.owner) });
+    const others = item.assignees.filter((a) => a !== item.owner);
+    if (others.length) rows.push({ label: f.collaborators, value: <span className="flex flex-col gap-2">{others.map((id) => <span key={id}>{person(id)}</span>)}</span> });
+    const waiting = metaValue(item, "Waiting On");
+    if (waiting) rows.push({ label: f.waitingOn, value: <span className="text-[14px]">{waiting}</span> });
+    const due = metaValue(item, "Due");
+    if (due) rows.push({ label: f.due, value: <span className="text-[14px]">{due}</span> });
+    if (item.chip.startsWith("P1")) rows.push({ label: f.priority, value: <Chip>{item.chip}</Chip> });
+    rows.push({ label: f.source, value: <span className="text-[14px]">{item.src === "Email" ? item.src : `${item.src} ${item.ref}`}</span> });
+  }
+
+  return (
+    <Card className="p-5">
+      <div className="flex items-center justify-between">
+        <h3 className="text-[16px] font-semibold">{copy.detailsTitle}</h3>
+        <IconButton label={copy.editDetails} onClick={() => toast(copy.editToast)}>
+          <PencilSimple size={16} />
+        </IconButton>
+      </div>
+      <dl className="mt-3 divide-y divide-line">
+        {rows.map((r) => (
+          <div key={r.label} className="py-3 first:pt-1 last:pb-0">
+            <dt className="mb-1 text-[12px] text-text-2">{r.label}</dt>
+            <dd>{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
