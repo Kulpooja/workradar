@@ -1,23 +1,17 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  ChartBar, ClockCounterClockwise, Eye, GearSix, ListChecks, Prohibit, SquaresFour, UserCheck,
-} from "@phosphor-icons/react";
 import { Avatar } from "@/components/Avatar";
+import { NAV_ICONS } from "@/components/shell/nav-icons";
 import { brand, me, nav, settingsNav, type NavItem } from "@/data/mock-data";
 import { useWork, type TabKey } from "@/lib/work-store";
 
 // Badges that follow the shared store.
 const BADGE_TAB: Record<string, TabKey> = { "/feed?tab=Reviews": "reviews", "/blocked": "blocked" };
 
-const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
-  dashboard: SquaresFour, todo: ListChecks, reviews: Eye, assigned: UserCheck,
-  blocked: Prohibit, logs: ClockCounterClockwise, reports: ChartBar, settings: GearSix,
-};
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
-  const Icon = ICONS[item.icon];
+  const Icon = NAV_ICONS[item.icon];
   const work = useWork();
   const tab = BADGE_TAB[item.href];
   const count = item.count !== undefined && tab ? work.count(tab, item.count) : item.count;

@@ -603,6 +603,16 @@ export function dueLabels(iso: string): { full: string; short: string; today: bo
   return { full: today ? `Today, ${d} ${mon} ${y}` : `${d} ${mon} ${y}`, short: today ? "Today" : `${d} ${mon}`, today };
 }
 
+// Breadcrumb on Item Details (the page the user came from › this item).
+export const breadcrumbCopy = {
+  label: "Breadcrumb",
+  todo: "To Do",
+  todoTab: (tab: string) => `To Do · ${tab}`,
+  search: (q: string) => `Search: “${q}”`,
+  searchPlain: "Search",
+  fallback: "Item Details",
+};
+
 // ---------- Create Task drawer ----------
 export const createTaskCopy = {
   title: "Create Task",

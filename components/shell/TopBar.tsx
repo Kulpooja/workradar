@@ -1,12 +1,15 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Bell, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { Button, IconButton } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { Breadcrumb } from "@/components/shell/Breadcrumb";
 import { useToast } from "@/components/Toast";
 import { dashboardCopy, doneBanner, nav, pageMeta, settingsNav, topBar } from "@/data/mock-data";
 import { useWork } from "@/lib/work-store";
+
+const PREV_KEY = "workradar-prev-page";
 
 export function TopBar() {
   const path = usePathname();
@@ -16,7 +19,18 @@ export function TopBar() {
   const itemId = path.startsWith("/item/") ? path.split("/")[2] : undefined;
   const openItem = itemId ? work.item(itemId) : undefined;
   const input = useRef<HTMLInputElement>(null);
-  const urlQuery = useSearchParams().get("q") ?? "";
+  const params = useSearchParams();
+  const urlQuery = params.get("q") ?? "";
+  // Remember the last page that is not an Item Details page, so the breadcrumb can send you back to it exactly (tab, filters, query).
+  const here = path + (params.toString() ? `?${params.toString()}` : "");
+  useEffect(() => {
+    if (!path.startsWith("/item/")) { try { window.sessionStorage.setItem(PREV_KEY, here); } catch { /* ignore */ } }
+  }, [path, here]);
+  const from = useSyncExternalStore(
+    () => () => {},
+    () => { try { return window.sessionStorage.getItem(PREV_KEY) ?? ""; } catch { return ""; } },
+    () => "",
+  );
   const target = path === "/search" ? urlQuery : "";
   const [value, setValue] = useState(target);
   const [seen, setSeen] = useState(target);
@@ -39,7 +53,7 @@ export function TopBar() {
 
   return (
     <Card className="flex shrink-0 items-center gap-4 py-2 pl-4 pr-3">
-      <h1 className="whitespace-nowrap text-[18px] font-semibold">{title}</h1>
+      {itemId ? <Breadcrumb item={openItem} from={from} /> : <h1 className="whitespace-nowrap text-[18px] font-semibold">{title}</h1>}
 
       <form
         role="search"
