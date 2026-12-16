@@ -1,8 +1,9 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  ArrowSquareOut, CaretDown, Check, EnvelopeSimple, GithubLogo, PencilSimple, PushPin, SlackLogo, Star,
+  ArrowSquareOut, CaretDown, Check, CheckCircle, EnvelopeSimple, GithubLogo, PencilSimple, PushPin, SlackLogo, Star,
 } from "@phosphor-icons/react";
 import { AIBox } from "@/components/AIBox";
 import { Avatar } from "@/components/Avatar";
@@ -16,7 +17,7 @@ import { SnoozeButton } from "@/components/SnoozeMenu";
 import { useToast } from "@/components/Toast";
 import { useWork, type WorkItem } from "@/lib/work-store";
 import { ScrollArea } from "@/components/shell/ScrollArea";
-import { feedPage, itemDetails, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
+import { doneBanner, doneStamp, feedPage, itemDetails, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
 
 const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
   GitHub: GithubLogo, Slack: SlackLogo, Email: EnvelopeSimple, Jira: JiraMark,
@@ -66,11 +67,13 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
             </p>
           </Card>
 
+          {item.status === "done" && <DoneBanner item={item} />}
+
           {/* 2. AI box */}
           <AiSection item={item} />
 
           {/* 3. Progress */}
-          {detail && <ProgressCard steps={detail.progress} />}
+          {detail && <ProgressCard steps={item.status === "done" ? finishSteps(detail.progress) : detail.progress} />}
 
           {/* 4. Pinned note */}
           {detail && <PinnedNote note={detail.pinnedNote} />}
@@ -124,8 +127,46 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
   );
 }
 
+/* ---------- Done state ---------- */
+/** Every step done; the last step gets today's date. */
+function finishSteps(steps: NonNullable<(typeof itemDetails)[string]>["progress"]) {
+  return steps.map((s, i) => ({ ...s, state: "done" as const, date: i === steps.length - 1 ? doneStamp.date : s.date }));
+}
+
+function DoneBanner({ item }: { item: WorkItem }) {
+  const work = useWork();
+  const router = useRouter();
+  const start = work.items.findIndex((i) => i.id === item.id);
+  const ordered = [...work.items.slice(start + 1), ...work.items.slice(0, start)];
+  const next = ordered.find((i) => i.status === "open");
+
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-card border border-[#BFE8CF] bg-[#EEF9F2] px-4 py-3">
+      <CheckCircle size={22} weight="fill" className="shrink-0 text-[#17663A]" aria-hidden />
+      <p className="min-w-0 flex-1 text-[14px] font-medium text-espresso">{next ? doneBanner.text : doneBanner.caughtUp}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => work.reopen([item.id], true)}
+          className="cursor-pointer rounded-sm px-2 text-[14px] font-medium text-flame hover:text-flame-hover hover:underline"
+        >
+          {doneBanner.undo}
+        </button>
+        {next ? (
+          <>
+            <Button variant="secondary" size="sm" onClick={() => router.push("/feed")}>{doneBanner.backToTodo}</Button>
+            <Button size="sm" onClick={() => router.push(`/item/${next.id}`)}>{doneBanner.next}</Button>
+          </>
+        ) : (
+          <Button size="sm" onClick={() => router.push("/")}>{doneBanner.backToDashboard}</Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- AI box ---------- */
-function AiSection({ item }: { item: FeedItem }) {
+function AiSection({ item }: { item: WorkItem }) {
   const detail = itemDetails[item.id];
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -179,7 +220,7 @@ function AiSection({ item }: { item: FeedItem }) {
           </div>
         )}
 
-        {detail && (
+        {detail && item.status !== "done" && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-ai-line pt-3">
             <p>{detail.freeSlot}</p>
             <div className="flex items-center gap-3">

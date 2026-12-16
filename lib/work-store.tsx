@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AssignDrawer } from "@/components/AssignDrawer";
 import { useToast } from "@/components/Toast";
 import {
-  actionCopy, assignCopy, feed, feedPage, people, snoozeWhen,
+  actionCopy, assignCopy, doneBanner, feed, feedPage, people, snoozeWhen,
   type FeedItem,
 } from "@/data/mock-data";
 
@@ -14,7 +14,7 @@ export type Status = "open" | "done" | "snoozed";
 export type WorkItem = FeedItem & { status: Status; baseChip: string };
 export type TabKey = "priority" | "blocked" | "reviews" | "due" | "snoozed" | "done" | "assigned";
 
-type Override = { status?: Status; when?: string; assignees?: string[] };
+type Override = { status?: Status; when?: string; assignees?: string[]; before?: { status?: Status; when?: string } };
 type Overrides = Record<string, Override | undefined>;
 
 const isBlocked = (i: FeedItem) => i.chip.toLowerCase().startsWith("blocked");
@@ -49,6 +49,8 @@ type Store = {
   count: (key: TabKey, mockCount: number) => number;
   openCount: (personId: string) => number;
   markDone: (ids: string[], after?: () => void) => void;
+  /** Put items back to the state they had before Mark Done. `quiet` skips the toast. */
+  reopen: (ids: string[], quiet?: boolean) => void;
   snooze: (ids: string[], option: string, after?: () => void) => void;
   openAssign: (ids: string[], after?: () => void) => void;
 };
@@ -99,7 +101,28 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
   const markDone = useCallback(
     (ids: string[], after?: () => void) =>
-      change(ids, (id) => ({ ...live.current[id], status: "done" }), actionCopy.doneToast(ids.length), after),
+      change(
+        ids,
+        (id) => {
+          const cur = live.current[id];
+          return { ...cur, status: "done", before: { status: cur?.status, when: cur?.when } };
+        },
+        actionCopy.doneToast(ids.length),
+        after,
+      ),
+    [change],
+  );
+
+  const reopen = useCallback(
+    (ids: string[], quiet?: boolean) => {
+      const restore = (id: string, o: Override | undefined): Override | undefined =>
+        o?.status === "done" ? { ...o, status: o.before?.status, when: o.before?.when, before: undefined } : o;
+      if (quiet) {
+        setOverrides((o) => { const n = { ...o }; ids.forEach((id) => { n[id] = restore(id, o[id]); }); return n; });
+      } else {
+        change(ids, (id) => restore(id, live.current[id]), doneBanner.reopenToast);
+      }
+    },
     [change],
   );
 
@@ -124,7 +147,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   };
 
   const store: Store = {
-    items, count, openCount, markDone, snooze, openAssign,
+    items, count, openCount, markDone, reopen, snooze, openAssign,
     item: (id) => items.find((i) => i.id === id),
   };
 
@@ -146,7 +169,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 // Outside the provider (the /dev test page) the store is empty and actions do nothing.
 const EMPTY: Store = {
   items: baseItems, item: (id) => baseItems.find((i) => i.id === id), count: (_k, n) => n,
-  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, snooze: () => {}, openAssign: () => {},
+  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, reopen: () => {}, snooze: () => {}, openAssign: () => {},
 };
 export const useWork = () => useContext(Ctx) ?? EMPTY;
 

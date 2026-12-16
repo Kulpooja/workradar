@@ -5,7 +5,7 @@ import { Bell, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { Button, IconButton } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { useToast } from "@/components/Toast";
-import { dashboardCopy, nav, pageMeta, settingsNav, topBar } from "@/data/mock-data";
+import { dashboardCopy, doneBanner, nav, pageMeta, settingsNav, topBar } from "@/data/mock-data";
 import { useWork } from "@/lib/work-store";
 
 export function TopBar() {
@@ -73,12 +73,16 @@ export function TopBar() {
         {meta?.action && (
           <Button
             size="sm"
+            variant={itemId && openItem?.status === "done" ? "secondary" : "primary"}
             className="gap-1.5"
-            disabled={!!itemId && openItem?.status === "done"}
-            onClick={() => (itemId ? work.markDone([itemId]) : toast(meta.toast ?? dashboardCopy.createTaskToast))}
+            onClick={() => {
+              if (!itemId) toast(meta.toast ?? dashboardCopy.createTaskToast);
+              else if (openItem?.status === "done") work.reopen([itemId]);
+              else work.markDone([itemId]);
+            }}
           >
             {meta.plus && <Plus size={16} />}
-            {meta.action}
+            {itemId && openItem?.status === "done" ? doneBanner.reopen : meta.action}
           </Button>
         )}
       </div>

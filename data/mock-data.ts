@@ -332,6 +332,17 @@ export const assignCopy = {
   toast: (names: string[]) => `Assigned to ${names[0]}${names.length > 1 ? ` + ${names.length - 1}` : ""}`,
   toastMany: (n: number, names: string[]) => `${n} ${n === 1 ? "task" : "tasks"} assigned to ${names[0]}${names.length > 1 ? ` + ${names.length - 1}` : ""}`,
 };
+export const doneStamp = { date: "16 Dec 2026", time: "19:20" };
+export const doneBanner = {
+  text: `Marked done · ${doneStamp.date}, ${doneStamp.time}`,
+  caughtUp: "You’re all caught up",
+  undo: "Undo",
+  backToTodo: "Back to To Do",
+  backToDashboard: "Back to Dashboard",
+  next: "Next priority item →",
+  reopen: "Reopen",
+  reopenToast: "Item reopened",
+};
 export const actionCopy = {
   doneChip: "Done",
   snoozedChip: (when: string) => `Snoozed · ${when}`,
