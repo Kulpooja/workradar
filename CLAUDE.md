@@ -82,5 +82,5 @@ Source tile, then chip(s), then title (16px/600), then two meta lines (icon, lab
 **Designed but not built:** Reports, Logs, Settings, Profile, Notifications, Reviews, Assigned, calendar booking. Their sidebar links go to a simple "Designed, not in this MVP" page.
 
 ## Cast (always use full names)
-Ananya Shah (Engineering Manager, "you") · Kavya Menon (Product Manager) · Vikram Nair · Ishita Roy · Arjun Mehta · Nandini Rao · Rahul Verma · Zoya Sheikh · Rohan Joshi · Meghna Bose · Priya Iyer (Sales).
+Ananya Shah (Engineering Manager, "you") · Kavya Menon (Product Manager) · Vikram Nair · Ishita Roy · Arjun Mehta · Nandini Rao · Rahul Verma · Tanvi Sharma · Rohan Joshi · Meghna Bose · Priya Iyer (Sales).
 "Today" is **Tuesday, 15 Dec 2026, 10:12**. Dates look like "15 Dec 2026".

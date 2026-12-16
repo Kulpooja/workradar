@@ -439,7 +439,7 @@ Kavya's local time: 10:15
 <example name="12_nudge_limit">
 <input>
 task: nudge_draft
-To: Zoya Sheikh, about "Load-test before release"
+To: Tanvi Sharma, about "Load-test before release"
 history: nudge sent today at 09:05
 </input>
 <thinking>
@@ -472,7 +472,7 @@ Draft ready, with "Schedule for 09:30 tomorrow" suggested instead of sending now
 <example name="14_assign_suggest">
 <input>
 task: assign_suggest
-Zoya Sheikh: 2 not started + 1 blocked
+Tanvi Sharma: 2 not started + 1 blocked
 Rahul Verma: 2 tasks, none blocked, same skill tag "testing"
 </input>
 <thinking>
@@ -481,7 +481,7 @@ Rahul Verma: 2 tasks, none blocked, same skill tag "testing"
 3. The manager decides.
 </thinking>
 <decision>
-"Move 'Load-test before release' to Rahul Verma, who has capacity. Zoya Sheikh keeps the pipeline fix." [MANAGER DECIDES]
+"Move 'Load-test before release' to Rahul Verma, who has capacity. Tanvi Sharma keeps the pipeline fix." [MANAGER DECIDES]
 </decision>
 </example>
 
@@ -507,8 +507,8 @@ Three headed sections. Numbers only from the payload. Asks name the team or role
 <example name="16_agenda">
 <input>
 task: agenda
-Manager's meetings: 11:00 Product Sync (Kavya Menon); 14:00 Release Readiness (Zoya Sheikh, Rahul Verma); 16:30 1:1 (Meghna Bose)
-Blocked: PR #482 waits on Kavya Menon; Staging release pipeline owned by Zoya Sheikh
+Manager's meetings: 11:00 Product Sync (Kavya Menon); 14:00 Release Readiness (Tanvi Sharma, Rahul Verma); 16:30 1:1 (Meghna Bose)
+Blocked: PR #482 waits on Kavya Menon; Staging release pipeline owned by Tanvi Sharma
 </input>
 <thinking>
 1. Task: agenda.

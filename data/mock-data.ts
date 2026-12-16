@@ -17,7 +17,7 @@ export const people: Record<string, Person> = {
   AM: { id: "AM", name: "Arjun Mehta", role: "Backend Engineer", bg: "#E4DBFF", fg: "#3D2A85", openCount: 5 },
   NR: { id: "NR", name: "Nandini Rao", role: "Mobile Engineer", bg: "#FFD9D5", fg: "#8A1A12", openCount: 3 },
   RV: { id: "RV", name: "Rahul Verma", role: "QA Engineer", bg: "#CFF1DC", fg: "#17663A", openCount: 2 },
-  ZS: { id: "ZS", name: "Zoya Sheikh", role: "DevOps Engineer", bg: "#FFF0C2", fg: "#6B4E00", openCount: 3 },
+  TS: { id: "TS", name: "Tanvi Sharma", role: "DevOps Engineer", bg: "#FFF0C2", fg: "#6B4E00", openCount: 3 },
   RJ: { id: "RJ", name: "Rohan Joshi", role: "Mobile Engineer", bg: "#CFF1DC", fg: "#17663A", openCount: 2 },
   MB: { id: "MB", name: "Meghna Bose", role: "Product Designer", bg: "#FFF3CC", fg: "#6B4E00", openCount: 2 },
   PI: { id: "PI", name: "Priya Iyer", role: "Sales", bg: "#FFE3D6", fg: "#8A2A00" },
@@ -64,7 +64,7 @@ export const feed: FeedItem[] = [
   {
     id: "ops-88", src: "Jira", ref: "OPS-88", title: "Staging release pipeline failing", chip: "Blocked 1 day",
     meta: [{ icon: "wait", label: "Waiting On", value: "Infra access request" }, { icon: "due", label: "Due", value: "16 Dec 2026" }],
-    owner: "ZS", assignees: ["ZS", "AM"], progress: [0, 3], comments: 2,
+    owner: "TS", assignees: ["TS", "AM"], progress: [0, 3], comments: 2,
     why: { reason: "Waiting 1 day on an infra access request. Release is due 16 Dec.", rule: "Owner wrote “need access”", source: "Jira OPS-88",
             stuck: "The infra access request OPS-91 has no approver yet (Jira)." },
   },
@@ -83,7 +83,7 @@ export const feed: FeedItem[] = [
   {
     id: "qa-19", src: "Jira", ref: "QA-19", title: "Load-test before release", chip: "Stale",
     meta: [{ icon: "wait", label: "Last Update", value: "3 days ago" }, { icon: "stage", label: "Stage", value: "Not started" }],
-    owner: "ZS", assignees: ["ZS", "RV"], progress: [0, 2], comments: 0,
+    owner: "TS", assignees: ["TS", "RV"], progress: [0, 2], comments: 0,
     why: { reason: "No update for 3 working days. The release depends on it.", rule: "Stale after 3 working days", source: "Jira QA-19" },
   },
   {
@@ -133,18 +133,18 @@ export const fallbackSummary = {
 
 export const meetings = [
   { time: "11:00", title: "Product Sync", with: "Kavya Menon, you", raise: { title: "API rate-limit fix", chip: "Blocked 2 days" } },
-  { time: "14:00", title: "Release Readiness", with: "Zoya Sheikh, Rahul Verma, you", raise: { title: "Staging release pipeline", chip: "Blocked 1 day" } },
+  { time: "14:00", title: "Release Readiness", with: "Tanvi Sharma, Rahul Verma, you", raise: { title: "Staging release pipeline", chip: "Blocked 1 day" } },
   { time: "16:30", title: "1:1 · Meghna Bose", with: "Meghna Bose, you", raise: null },
 ];
 export const meetingSuggestion = "Kavya Menon is in your 11:00. Raise the PR #482 sign-off there instead of a nudge.";
 
-export const teamSuggestion = "Zoya Sheikh has 2 not started and 1 blocked. Move “Load-test before release” to Rahul Verma, who has capacity.";
+export const teamSuggestion = "Tanvi Sharma has 2 not started and 1 blocked. Move “Load-test before release” to Rahul Verma, who has capacity.";
 
 export const activity = [
   { time: "10:06", who: "VN", text: "pushed 2 commits to PR #482", src: "GitHub" as Source },
   { time: "09:52", who: "NR", text: "moved MOB-214 to In progress", src: "Jira" as Source },
   { time: "09:40", who: "PI", text: "asked for the enterprise demo date in #sales-team", src: "Slack" as Source },
-  { time: "09:31", who: "ZS", text: "wrote “need access” on OPS-88", src: "Jira" as Source },
+  { time: "09:31", who: "TS", text: "wrote “need access” on OPS-88", src: "Jira" as Source },
   { time: "09:15", who: "MB", text: "requested your sign-off on DES-41", src: "Jira" as Source },
   { time: "08:58", who: "AM", text: "merged PR #479 · Webhook retries", src: "GitHub" as Source },
 ];
@@ -152,7 +152,7 @@ export const activity = [
 export const yesterdayAssignments = [
   { task: "Webhook retries", who: "AM", progress: "2/3", pct: 67 },
   { task: "Mobile login A/B test", who: "RJ", progress: "1/4", pct: 25 },
-  { task: "Load-test before release", who: "ZS", progress: "Not started", pct: 0 },
+  { task: "Load-test before release", who: "TS", progress: "Not started", pct: 0 },
   { task: "Release notes 4.2", who: "RV", progress: "Done", pct: 100 },
 ];
 
@@ -338,7 +338,7 @@ export const snoozeWhen = (option: string) => {
 export const assignSuggestions: Record<string, { who: string; reason: string; source: string }> = {
   "pr-482": { who: "KM", reason: "Kavya Menon owns the spec sign-off that blocks this PR and has capacity.", source: "GitHub PR #482 · team workload" },
   "mob-214": { who: "RJ", reason: "Rohan Joshi is a Mobile Engineer with capacity.", source: "Jira MOB-214 · team workload" },
-  "ops-88": { who: "ZS", reason: "Zoya Sheikh is the DevOps owner and can chase the access request directly.", source: "Jira OPS-88 · team workload" },
+  "ops-88": { who: "TS", reason: "Tanvi Sharma is the DevOps owner and can chase the access request directly.", source: "Jira OPS-88 · team workload" },
   "des-41": { who: "MB", reason: "Meghna Bose designed the onboarding flow and has capacity.", source: "Jira DES-41 · team workload" },
   "slack-sales": { who: "KM", reason: "Kavya Menon, Product Manager, knows the demo timeline and has capacity.", source: "Slack #sales-team · team workload" },
   "qa-19": { who: "RV", reason: "Rahul Verma has capacity and the testing skill.", source: "Jira QA-19 · team workload" },
@@ -530,7 +530,7 @@ export const notifications: Notif[] = [
   { id: "n-kavya", day: "today", who: "KM", src: "Slack", text: "replied about", object: "API rate-limit fix", item: "pr-482",
     quote: "Happy to sign once I see the load-test numbers.", date: NOW_DATE, time: "10:11", unread: true, needsAction: false, mention: true,
     actions: [{ key: "open", label: "Open", kind: "open" }] },
-  { id: "n-zoya", day: "today", who: "ZS", src: "Jira", text: "flagged as blocked:", object: "Staging release pipeline failing", item: "ops-88",
+  { id: "n-tanvi", day: "today", who: "TS", src: "Jira", text: "flagged as blocked:", object: "Staging release pipeline failing", item: "ops-88",
     date: NOW_DATE, time: "10:10", unread: true, needsAction: true, mention: false,
     actions: [{ key: "approve", label: "Approve Access", kind: "approve-access", primary: true, done: "Access approved", failVerb: "approve access" }, { key: "open", label: "Open", kind: "open" }] },
   { id: "n-meghna-signoff", day: "today", who: "MB", src: "Jira", text: "sent for your sign-off:", object: "Sign off: onboarding flow v2 designs", item: "des-41",
@@ -541,7 +541,7 @@ export const notifications: Notif[] = [
     actions: [{ key: "approve", label: "Approve", kind: "approve-pr", primary: true, done: "Approved in GitHub", failVerb: "approve" }, { key: "review", label: "Review", kind: "open" }] },
   { id: "n-radar", day: "today", who: "WR", src: "WorkRadar", text: "Not started after 3 days:", object: "Load-test before release", item: "qa-19",
     date: NOW_DATE, time: "09:00", unread: true, needsAction: true, mention: false,
-    actions: [{ key: "nudge", label: "Nudge Zoya Sheikh", kind: "nudge", done: "Nudge sent to Zoya Sheikh", failVerb: "nudge" }] },
+    actions: [{ key: "nudge", label: "Nudge Tanvi Sharma", kind: "nudge", done: "Nudge sent to Tanvi Sharma", failVerb: "nudge" }] },
   { id: "n-meghna-mention", day: "yesterday", who: "MB", src: "Slack", text: "mentioned you in #design about", object: "Mobile login v2", item: "mob-login-v2",
     quote: "@Ananya final designs land tomorrow morning.", date: "14 Dec 2026", time: "18:42", unread: true, needsAction: true, mention: true,
     actions: [{ key: "reply", label: "Reply", kind: "reply", done: "Reply sent in Slack", failVerb: "send" }] },
@@ -569,7 +569,7 @@ export const notificationsCopy = {
   send: "Send",
   cancel: "Cancel",
   replyToast: "Reply sent in Slack",
-  nudgeToast: "Nudge sent to Zoya Sheikh in Slack",
+  nudgeToast: "Nudge sent to Tanvi Sharma in Slack",
   footer: "View All Activity in Logs",
   empty: {
     all: { title: "No notifications yet", body: "New activity from your tools shows up here." },
@@ -632,7 +632,7 @@ export const teamProgress: { sprint: string; tasks: number; rows: { id: string; 
     { id: "AM", role: "Backend", counts: { done: 3, progress: 1, notStarted: 1 } },
     { id: "NR", role: "Mobile", counts: { progress: 2, blocked: 1 } },
     { id: "RV", role: "QA", counts: { done: 2, review: 2 } },
-    { id: "ZS", role: "DevOps", counts: { notStarted: 2, blocked: 1 } },
+    { id: "TS", role: "DevOps", counts: { notStarted: 2, blocked: 1 } },
     { id: "RJ", role: "Data", counts: { done: 1, progress: 1 } },
     { id: "MB", role: "Design", counts: { done: 1, review: 1 } },
   ],
@@ -924,7 +924,7 @@ export const assignedRows: AssignedRow[] = [
   { id: "pr-482", feedId: "pr-482", src: "GitHub", title: "API rate-limit fix", owner: "VN", assigned: "11 Dec", due: "17 Dec", stage: "blocked", chip: "Blocked 2 days", progress: [1, 4], update: "Commit 2h ago" },
   { id: "mob-214", feedId: "mob-214", src: "Jira", title: "App crash on Android 14", owner: "NR", assigned: "12 Dec", due: "Today", stage: "in-progress", chip: "In progress", progress: [3, 5], update: "Started 09:15" },
   { id: "as-webhook", src: "Jira", title: "Webhook retries", owner: "AM", assigned: "14 Dec", due: "16 Dec", stage: "in-progress", chip: "In progress", progress: [2, 3], update: "Comment 1h ago" },
-  { id: "qa-19", feedId: "qa-19", src: "Jira", title: "Load-test before release", owner: "ZS", assigned: "14 Dec", due: "16 Dec", stage: "not-started", chip: "Not started", progress: [0, 2], update: "No update in 1d" },
+  { id: "qa-19", feedId: "qa-19", src: "Jira", title: "Load-test before release", owner: "TS", assigned: "14 Dec", due: "16 Dec", stage: "not-started", chip: "Not started", progress: [0, 2], update: "No update in 1d" },
   { id: "as-ab-test", src: "Jira", title: "Mobile login A/B test", owner: "RJ", assigned: "14 Dec", due: "18 Dec", stage: "in-progress", chip: "In progress", progress: [1, 4], update: "Updated 3h ago" },
   { id: "as-retry-after", src: "GitHub", title: "Retry-After headers for API errors", owner: "VN", assigned: "13 Dec", due: "16 Dec", stage: "in-review", chip: "In review", progress: [3, 3], update: "PR opened 09:48" },
   { id: "as-release-notes", src: "Jira", title: "Release notes 4.2", owner: "RV", assigned: "14 Dec", due: "15 Dec", stage: "done", chip: "Done", progress: [2, 2], update: "Done 08:40" },
@@ -1074,7 +1074,7 @@ const mk = (id: string, day: LogDay, time: string, who: string, src: Source, tex
 export const logEvents: LogEvent[] = [
   ...activity.map((a, i) => mk(`t${i}`, "today", a.time, a.who, a.src, a.text)),
   mk("y1", "yesterday", "17:40", "KM", "Slack", "asked for load-test numbers before signing off on PR #482 in #api-team"),
-  mk("y2", "yesterday", "15:05", "ZS", "Jira", "opened infra access request OPS-91 for OPS-88"),
+  mk("y2", "yesterday", "15:05", "TS", "Jira", "opened infra access request OPS-91 for OPS-88"),
   mk("y3", "yesterday", "14:20", "MB", "Jira", "linked MOB-231 to the design handoff"),
   mk("y4", "yesterday", "11:48", "RV", "Jira", "marked Release notes 4.2 as Done"),
   mk("y5", "yesterday", "11:30", "VN", "GitHub", "requested sign-off from Kavya Menon on PR #482"),
@@ -1118,7 +1118,7 @@ export const logPage = {
 
 
 // ---------- Settings ----------
-export const STORAGE_KEY = "workradar-demo-v1";
+export const STORAGE_KEY = "workradar-demo-v2";
 export type AppSettings = {
   rules: { review: boolean; link: boolean; phrases: boolean; stale: boolean; staleDays: number };
   morningTime: string;

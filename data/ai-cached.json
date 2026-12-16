@@ -30,7 +30,7 @@
       "Arjun Mehta merged Webhook retries, so that one’s off your list.",
       "Nandini Rao’s Android crash fix is merged, but Jira still says In progress.",
       "Priya Iyer needs a demo date for a customer before end of day.",
-      "Zoya Sheikh can’t fix the staging pipeline until you approve infra access."
+      "Tanvi Sharma can’t fix the staging pipeline until you approve infra access."
     ]
   },
   "rank": {
@@ -115,7 +115,7 @@
   "item_summary": {
     "pr-482": "The rate-limit fix itself is ready: code reviewed, tests green. It’s been sitting with Kavya Menon for 2 days, and 3 tasks are queued behind it.",
     "mob-214": "Nandini Rao’s fix for the Android 14 start-up crash merged this morning. Jira hasn’t caught up, so this may already be done.",
-    "ops-88": "Staging deploys are failing, and Zoya Sheikh needs infra access to fix them. That approval sits with you, and the release is tomorrow.",
+    "ops-88": "Staging deploys are failing, and Tanvi Sharma needs infra access to fix them. That approval sits with you, and the release is tomorrow.",
     "mob-login-v2": "Nandini Rao is ready to build the new login screens once Meghna Bose hands off the final designs, planned for 16 Dec.",
     "des-41": "Meghna Bose’s onboarding v2 designs are ready for your review. Two build tasks start as soon as you sign off.",
     "slack-sales": "Priya Iyer has a customer asking for the enterprise demo date, and nobody has replied in #sales-team yet. A date today keeps the deal moving.",
@@ -159,7 +159,7 @@
       "short": "the request OPS-91 has no approver yet.",
       "breakdown": {
         "blocked_on": "Infra access approval from you",
-        "since": "14 Dec 2026, 09:31 · 1 day · flagged because Zoya Sheikh wrote “need access”",
+        "since": "14 Dec 2026, 09:31 · 1 day · flagged because Tanvi Sharma wrote “need access”",
         "why_stuck": "The access request OPS-91 was never assigned an approver (Jira), so nobody has picked it up.",
         "impact": "The Release 4.2 deploy can’t go out until this is fixed",
         "sources": [
@@ -209,7 +209,7 @@
   "assign_suggest": {
     "qa-19": {
       "to": "Rahul Verma",
-      "why": "He has room (2 open) and runs testing anyway. Zoya Sheikh can stay on the pipeline fix.",
+      "why": "He has room (2 open) and runs testing anyway. Tanvi Sharma can stay on the pipeline fix.",
       "source_ref": "Jira QA-19"
     },
     "ops-88": {
@@ -263,8 +263,8 @@
       "text": "Hi Meghna, quick check: is the 16 Dec handoff for the mobile login designs still on? Nandini is lined up to start right after."
     },
     "qa-19": {
-      "to": "Zoya Sheikh",
-      "text": "Hi Zoya, the pre-release load test hasn’t started yet, and Kavya needs the numbers to sign off PR #482. Can you pick it up today, or should I move it to Rahul?"
+      "to": "Tanvi Sharma",
+      "text": "Hi Tanvi, the pre-release load test hasn’t started yet, and Kavya needs the numbers to sign off PR #482. Can you pick it up today, or should I move it to Rahul?"
     },
     "limits": {
       "already_nudged": "You already nudged them about this today. Give it until tomorrow.",
