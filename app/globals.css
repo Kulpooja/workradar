@@ -123,3 +123,20 @@ body {
   animation: shimmer 1.6s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) { .shimmer { animation: none; } }
+
+/* Neutral shimmer for skeleton rows (notifications). */
+.shimmer-soft {
+  background: linear-gradient(90deg, #F3EEE6 25%, #FBF8F3 50%, #F3EEE6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .shimmer-soft { animation: none; } }
+
+/* Small spinner inside a button. */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  display: inline-block; width: 12px; height: 12px; flex-shrink: 0;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 9999px;
+  animation: spin 0.7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }

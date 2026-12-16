@@ -513,7 +513,7 @@ export const topBar = {
 };
 // ---------- Notifications (bell in the top bar) ----------
 export type NotifKind = "open" | "approve-access" | "sign-off" | "approve-pr" | "nudge" | "reply";
-export type NotifAction = { key: string; label: string; kind: NotifKind; primary?: boolean; done?: string };
+export type NotifAction = { key: string; label: string; kind: NotifKind; primary?: boolean; done?: string; failVerb?: string };
 export type Notif = {
   id: string; day: "today" | "yesterday";
   who: string;                 // person id, or "WR" for WorkRadar itself
@@ -532,29 +532,35 @@ export const notifications: Notif[] = [
     actions: [{ key: "open", label: "Open", kind: "open" }] },
   { id: "n-zoya", day: "today", who: "ZS", src: "Jira", text: "flagged as blocked:", object: "Staging release pipeline failing", item: "ops-88",
     date: NOW_DATE, time: "10:10", unread: true, needsAction: true, mention: false,
-    actions: [{ key: "approve", label: "Approve Access", kind: "approve-access", primary: true, done: "Access approved" }, { key: "open", label: "Open", kind: "open" }] },
+    actions: [{ key: "approve", label: "Approve Access", kind: "approve-access", primary: true, done: "Access approved", failVerb: "approve access" }, { key: "open", label: "Open", kind: "open" }] },
   { id: "n-meghna-signoff", day: "today", who: "MB", src: "Jira", text: "sent for your sign-off:", object: "Sign off: onboarding flow v2 designs", item: "des-41",
     date: NOW_DATE, time: "10:05", unread: true, needsAction: true, mention: false,
-    actions: [{ key: "signoff", label: "Sign Off", kind: "sign-off", primary: true, done: "Signed off" }, { key: "view", label: "View", kind: "open" }] },
+    actions: [{ key: "signoff", label: "Sign Off", kind: "sign-off", primary: true, done: "Signed off", failVerb: "sign off" }, { key: "view", label: "View", kind: "open" }] },
   { id: "n-arjun", day: "today", who: "AM", src: "GitHub", text: "requested your review on:", object: "PR #488 Webhook retry backoff", item: "pr-488",
     date: NOW_DATE, time: "09:48", unread: true, needsAction: true, mention: false,
-    actions: [{ key: "approve", label: "Approve", kind: "approve-pr", primary: true, done: "Approved in GitHub" }, { key: "review", label: "Review", kind: "open" }] },
+    actions: [{ key: "approve", label: "Approve", kind: "approve-pr", primary: true, done: "Approved in GitHub", failVerb: "approve" }, { key: "review", label: "Review", kind: "open" }] },
   { id: "n-radar", day: "today", who: "WR", src: "WorkRadar", text: "Not started after 3 days:", object: "Load-test before release", item: "qa-19",
     date: NOW_DATE, time: "09:00", unread: true, needsAction: true, mention: false,
-    actions: [{ key: "nudge", label: "Nudge Zoya Sheikh", kind: "nudge", done: "Nudge sent to Zoya Sheikh" }] },
+    actions: [{ key: "nudge", label: "Nudge Zoya Sheikh", kind: "nudge", done: "Nudge sent to Zoya Sheikh", failVerb: "nudge" }] },
   { id: "n-meghna-mention", day: "yesterday", who: "MB", src: "Slack", text: "mentioned you in #design about", object: "Mobile login v2", item: "mob-login-v2",
     quote: "@Ananya final designs land tomorrow morning.", date: "14 Dec 2026", time: "18:42", unread: true, needsAction: true, mention: true,
-    actions: [{ key: "reply", label: "Reply", kind: "reply", done: "Reply sent in Slack" }] },
+    actions: [{ key: "reply", label: "Reply", kind: "reply", done: "Reply sent in Slack", failVerb: "send" }] },
   { id: "n-rahul", day: "yesterday", who: "RV", src: "Jira", text: "marked done:", object: "Release notes 4.2",
     date: "14 Dec 2026", time: "18:20", unread: false, needsAction: false, mention: false, actions: [] },
 ];
+/** The one notification that arrives 20 seconds after page load (once per session). */
+export const arrivingNotif: Notif = {
+  id: "n-nandini", day: "today", who: "NR", src: "Jira", text: "moved", object: "MOB-214 to In review",
+  date: NOW_DATE, time: "10:12", unread: true, needsAction: false, mention: false, actions: [],
+};
+export const ARRIVE_AFTER_MS = 20000;
 export const notificationsCopy = {
   title: "Notifications",
   markAll: "Mark All as Read",
   tabs: [{ key: "all", label: "All" }, { key: "action", label: "Needs Action" }, { key: "mentions", label: "Mentions" }],
   tabsLabel: "Notification filters",
   groups: { today: "Today", yesterday: "Yesterday" },
-  bellLabel: (n: number) => `Notifications, ${n} unread`,
+  bellLabel: (n: number) => (n > 0 ? `Notifications, ${n} unread` : "Notifications"),
   undo: "Undo",
   unreadLabel: "Unread",
   you: "WorkRadar",
@@ -565,8 +571,22 @@ export const notificationsCopy = {
   replyToast: "Reply sent in Slack",
   nudgeToast: "Nudge sent to Zoya Sheikh in Slack",
   footer: "View All Activity in Logs",
-  emptyTitle: "You’re all caught up",
-  empty: { all: "No notifications right now.", action: "Nothing needs your action right now.", mentions: "No one has mentioned you lately." },
+  empty: {
+    all: { title: "No notifications yet", body: "New activity from your tools shows up here." },
+    action: { title: "You’re all caught up", body: "Nothing needs your action right now." },
+    mentions: { title: "No mentions yet", body: "When someone mentions you, it shows up here." },
+  },
+  loading: "Loading notifications",
+  error: "Couldn’t load notifications. Check your connection.",
+  retry: "Retry",
+  updatedToast: "Notifications updated",
+  failed: (verb: string) => `Couldn’t ${verb}. Try again.`,
+  newPill: "1 new",
+  showOlder: "Show Older",
+  olderToast: "Older notifications are designed, not in this MVP",
+  markAllToast: "All notifications marked as read",
+  markAllDisabled: "Everything is read",
+  sendDisabled: "Write a reply first",
 };
 export const designedPage = {
   title: "Designed, not in this MVP.",

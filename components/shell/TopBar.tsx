@@ -74,7 +74,7 @@ export function TopBar() {
       </form>
 
       <div className="ml-auto flex items-center gap-2">
-        <IconButton label={notificationsCopy.bellLabel(work.unreadCount)} className="relative" aria-haspopup="dialog" onClick={() => setBellOpen(true)}>
+        <IconButton label={notificationsCopy.bellLabel(work.unreadCount)} className={`relative ${bellOpen ? "!bg-tile" : ""}`} aria-haspopup="dialog" aria-expanded={bellOpen} onClick={() => setBellOpen(true)}>
           <Bell size={16} />
           {work.unreadCount > 0 && (
             <span aria-hidden className="absolute right-[7px] top-[6px] box-border h-2 w-2 rounded-full border-2 border-white bg-[#FF6B35]" />

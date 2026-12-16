@@ -13,6 +13,8 @@ export function Drawer({
   footer,
   width = 460,
   headerAction,
+  fixedTop,
+  bodyClassName = "p-5",
   footerClassName = "flex justify-end gap-2",
 }: {
   open: boolean;
@@ -22,6 +24,9 @@ export function Drawer({
   footer?: ReactNode;
   width?: number;
   headerAction?: ReactNode;
+  /** Stays under the header while the body scrolls (tabs, for example). */
+  fixedTop?: ReactNode;
+  bodyClassName?: string;
   footerClassName?: string;
 }) {
   const [mounted, setMounted] = useState(open);
@@ -88,7 +93,8 @@ export function Drawer({
             </IconButton>
           </div>
         </div>
-        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+        {fixedTop}
+        <div className={`scroll-thin min-h-0 flex-1 overflow-y-auto ${bodyClassName}`}>{children}</div>
         {footer && <div className={`${footerClassName} border-t border-line px-5 py-4`}>{footer}</div>}
       </div>
     </div>
