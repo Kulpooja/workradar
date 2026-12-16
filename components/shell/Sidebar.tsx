@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { NAV_ICONS } from "@/components/shell/nav-icons";
-import { brand, me, nav, settingsNav, type NavItem } from "@/data/mock-data";
+import { brand, me, nav, settingsNav, sidebarHrefFor, type NavItem } from "@/data/mock-data";
 import { useWork, type TabKey } from "@/lib/work-store";
 
 // Badges that follow the shared store.
@@ -19,7 +19,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`relative flex h-10 items-center gap-3 rounded-control px-3 text-[14px] font-medium transition-colors ${
+      className={`focus-inset relative flex h-10 items-center gap-3 rounded-control px-3 text-[14px] font-medium transition-colors ${
         active ? "bg-[#2E251F] text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
       }`}
     >
@@ -40,9 +40,13 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 export function Sidebar() {
   const path = usePathname();
-  const current = (useSearchParams().get("tab") ?? "").toLowerCase();
+  const params = useSearchParams();
+  const current = (params.get("tab") ?? "").toLowerCase();
+  const from = params.get("from") ?? "";
   // A link with ?tab= is active only on that tab; To Do is active on /feed for every other tab.
   const isActive = (href: string) => {
+    // On Item Details the section the user came from stays highlighted (nothing when they came from Search).
+    if (path.startsWith("/item/")) return href === sidebarHrefFor[from];
     const [p, q] = href.split("?");
     if (p !== path) return false;
     const want = new URLSearchParams(q).get("tab")?.toLowerCase();

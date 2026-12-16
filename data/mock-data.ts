@@ -603,6 +603,12 @@ export function dueLabels(iso: string): { full: string; short: string; today: bo
   return { full: today ? `Today, ${d} ${mon} ${y}` : `${d} ${mon} ${y}`, short: today ? "Today" : `${d} ${mon}`, today };
 }
 
+// Item Details links carry ?from=<section> so the sidebar can highlight where the user came from.
+const fromByPath: Record<string, string> = { "/": "dashboard", "/feed": "todo", "/blocked": "blocked", "/assigned": "assigned", "/search": "search", "/logs": "logs" };
+export const fromSection = (path: string) => fromByPath[path];
+export const sidebarHrefFor: Record<string, string> = { dashboard: "/", todo: "/feed", blocked: "/blocked", assigned: "/assigned", logs: "/logs" }; // search: nothing
+export const itemHref = (id: string, from?: string) => (from ? `/item/${id}?from=${from}` : `/item/${id}`);
+
 // Breadcrumb on Item Details (the page the user came from › this item).
 export const breadcrumbCopy = {
   label: "Breadcrumb",

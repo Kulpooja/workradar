@@ -9,7 +9,7 @@ import { FilterChip } from "@/components/FilterChip";
 import { SOURCE_ICON } from "@/components/FeedCard";
 import { RadarMark } from "@/components/icons";
 import { ScrollArea } from "@/components/shell/ScrollArea";
-import { logEvents, logPage as t, people, type LogDay, type LogEvent, type LogSource } from "@/data/mock-data";
+import { itemHref, logEvents, logPage as t, people, type LogDay, type LogEvent, type LogSource } from "@/data/mock-data";
 import { useWork } from "@/lib/work-store";
 
 const DAYS: LogDay[] = ["today", "yesterday", "dec13"];
@@ -122,7 +122,7 @@ function Row({ e }: { e: LogEvent }) {
           typeof s === "string" ? (
             <span key={i}>{s}</span>
           ) : (
-            <Link key={i} href={`/item/${s.id}`} className="rounded-sm font-medium text-flame hover:text-flame-hover hover:underline">{s.label}</Link>
+            <Link key={i} href={itemHref(s.id, "logs")} className="rounded-sm font-medium text-flame hover:text-flame-hover hover:underline">{s.label}</Link>
           ),
         )}
       </p>

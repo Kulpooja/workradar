@@ -61,6 +61,14 @@ body {
   outline-offset: 2px;
 }
 
+/* Links inside a scrolling or clipping container (the sidebar) draw the ring inside the element so it is never cut off.
+   Only colours transition, so the ring appears at once in the right colour. */
+.focus-inset:focus-visible {
+  outline: 2px solid var(--flame);
+  outline-offset: -2px;
+  transition-property: color, background-color;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

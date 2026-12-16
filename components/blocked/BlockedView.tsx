@@ -13,7 +13,7 @@ import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 import { ScrollArea } from "@/components/shell/ScrollArea";
 import { cachedNudge, nudgeLimits } from "@/lib/ai-cache";
-import { blockedInfo, blockedPage as t, people } from "@/data/mock-data";
+import { itemHref, blockedInfo, blockedPage as t, people } from "@/data/mock-data";
 import { inTab, useWork, type WorkItem } from "@/lib/work-store";
 
 type Row = { item: WorkItem; info: (typeof blockedInfo)[string] };
@@ -86,7 +86,7 @@ function BlockedRow({ row: { item, info } }: { row: Row }) {
       <div className="min-w-[280px] flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-[16px] font-semibold leading-6">
-            <Link href={`/item/${item.id}`} className="rounded-sm text-espresso hover:text-flame hover:underline">{item.title}</Link>
+            <Link href={itemHref(item.id, "blocked")} className="rounded-sm text-espresso hover:text-flame hover:underline">{item.title}</Link>
           </h3>
           <Chip>{item.chip}</Chip>
           {nudged && <Chip>{t.nudgedChip}</Chip>}
@@ -115,7 +115,7 @@ function BlockedRow({ row: { item, info } }: { row: Row }) {
           {you ? (
             <>
               <Button onClick={approve}>{t.approve}</Button>
-              <ButtonLink href={`/item/${item.id}`} variant="secondary">{t.openItem}</ButtonLink>
+              <ButtonLink href={itemHref(item.id, "blocked")} variant="secondary">{t.openItem}</ButtonLink>
             </>
           ) : (
             <Button variant="secondary" onClick={onNudge}>{t.nudge}</Button>

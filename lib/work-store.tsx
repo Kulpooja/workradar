@@ -10,7 +10,7 @@ import { CreateTaskDrawer, type CreateIn, type NewTaskValues } from "@/component
 import { useToast } from "@/components/Toast";
 import { demoNow } from "@/lib/demo-clock";
 import {
-  actionCopy, assignCopy, createTaskCopy, defaultSettings, dueLabels, me, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, logPage, people, snoozeWhen, subtaskCopy,
+  actionCopy, assignCopy, createTaskCopy, fromSection, itemHref, defaultSettings, dueLabels, me, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, logPage, people, snoozeWhen, subtaskCopy,
   type AssignedRow, type FeedItem, type LogEvent, type LogSeg,
 } from "@/data/mock-data";
 
@@ -257,7 +257,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
           const ov = rowOv[r.id];
           const it = r.feedId ? items.find((i) => i.id === r.feedId) : undefined;
           const v: AssignedRowView = { ...r, owner: ov?.owner ?? it?.owner ?? r.owner, title: ov?.title ?? r.title, due: ov?.due ?? r.due, followUp: ov?.followUp };
-          if (r.feedId) v.href = `/item/${r.feedId}`;
+          if (r.feedId) v.href = itemHref(r.feedId, "assigned");
           if (it?.status === "done" && r.stage !== "done") Object.assign(v, { stage: "done", chip: actionCopy.doneChip, update: assignedPage.doneUpdate });
           else if (it?.status === "snoozed") v.chip = it.chip;
           else if (it && r.stage === "blocked" && !it.blocked) Object.assign(v, { stage: "in-progress", chip: actionCopy.unblockedChip });
@@ -373,7 +373,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     const id = confirm?.ids.find((i) => subtasks(i).some((t) => !t.done));
     setConfirm(null);
     if (!id) return;
-    if (path !== `/item/${id}`) router.push(`/item/${id}`);
+    if (path !== `/item/${id}`) router.push(itemHref(id, fromSection(path)));
     setHighlight(id);
     setTimeout(() => setHighlight(null), 1800);
   };
@@ -434,7 +434,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
         setSubs((x) => { const n = { ...x }; delete n[id]; return n; });
         unlog([key]);
       },
-      { label: createTaskCopy.open, onClick: () => router.push(`/item/${id}`) },
+      { label: createTaskCopy.open, onClick: () => router.push(itemHref(id, fromSection(path))) },
     );
   };
 
@@ -544,8 +544,9 @@ export function useItemActions() {
   const work = useWork();
   const router = useRouter();
   const toast = useToast();
+  const from = fromSection(usePathname());
   return {
-    onOpen: (i: FeedItem) => router.push(`/item/${i.id}`),
+    onOpen: (i: FeedItem) => router.push(itemHref(i.id, from)),
     onAssign: (i: FeedItem) => work.openAssign([i.id]),
     onMarkDone: (i: FeedItem) => work.requestDone([i.id]),
     onSnooze: (i: FeedItem, option: string) => work.snooze([i.id], option),

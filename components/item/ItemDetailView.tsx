@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Breadcrumb } from "@/components/shell/Breadcrumb";
 import {
   ArrowSquareOut, CaretDown, Check, CheckCircle, EnvelopeSimple, GithubLogo, PencilSimple, PushPin, SlackLogo, Star,
 } from "@phosphor-icons/react";
@@ -19,7 +20,7 @@ import { useWork, type WorkItem } from "@/lib/work-store";
 import { ScrollArea } from "@/components/shell/ScrollArea";
 import { blockerRows, cachedBlocker, cachedCheck, cachedItemSummary, cachedNudge } from "@/lib/ai-cache";
 import { demoNow } from "@/lib/demo-clock";
-import { NOW_DATE, createTaskCopy, doneBanner, feedPage, itemDetails, subtaskCopy, summaryStrip, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
+import { NOW_DATE, createTaskCopy, itemHref, doneBanner, feedPage, itemDetails, subtaskCopy, summaryStrip, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
 
 const SOURCE_ICON: Record<Source | "WorkRadar", React.ComponentType<{ size?: number }>> = {
   WorkRadar: RadarMark,
@@ -56,6 +57,7 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
 
   return (
     <ScrollArea>
+      <Breadcrumb item={item} />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-4">
           {/* 1. Header */}
@@ -169,6 +171,7 @@ function finishSteps(steps: NonNullable<(typeof itemDetails)[string]>["progress"
 function DoneBanner({ item }: { item: WorkItem }) {
   const work = useWork();
   const router = useRouter();
+  const from = useSearchParams().get("from") ?? undefined; // keep the sidebar section when moving to the next item
   const start = work.items.findIndex((i) => i.id === item.id);
   const ordered = [...work.items.slice(start + 1), ...work.items.slice(0, start)];
   const next = ordered.find((i) => i.status === "open");
@@ -188,7 +191,7 @@ function DoneBanner({ item }: { item: WorkItem }) {
         {next ? (
           <>
             <Button variant="secondary" size="sm" onClick={() => router.push("/feed")}>{doneBanner.backToTodo}</Button>
-            <Button size="sm" onClick={() => router.push(`/item/${next.id}`)}>{doneBanner.next}</Button>
+            <Button size="sm" onClick={() => router.push(itemHref(next.id, from))}>{doneBanner.next}</Button>
           </>
         ) : (
           <Button size="sm" onClick={() => router.push("/")}>{doneBanner.backToDashboard}</Button>

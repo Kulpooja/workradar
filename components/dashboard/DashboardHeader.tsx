@@ -6,7 +6,7 @@ import { IconButton } from "@/components/Button";
 import { useWork, inTab } from "@/lib/work-store";
 import { useAiSummary } from "@/lib/use-ai-summary";
 import { cachedLabel } from "@/lib/ai-cache";
-import { NOW, blockedInfo, feed, greeting, nextMeeting, summaryStrip as s, syncedLabel } from "@/data/mock-data";
+import { NOW, itemHref, blockedInfo, feed, greeting, nextMeeting, summaryStrip as s, syncedLabel } from "@/data/mock-data";
 
 const pill = "inline-flex h-[26px] items-center gap-1.5 rounded-[13px] border px-2.5 text-[13px] font-medium whitespace-nowrap";
 
@@ -63,7 +63,7 @@ export function DashboardHeader() {
         </div>
         {!loading && checks.length > 0 && (
           <Link
-            href={`/item/${checks[0].id}`}
+            href={itemHref(checks[0].id, "dashboard")}
             title={data?.checkText ?? s.checkThisTitle(checkTitles)}
             className="inline-flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-chip border px-2 text-[12px] font-medium hover:bg-[#FFE9A8]"
             style={{ backgroundColor: "#FFF3CC", borderColor: "#6B4E0061", color: "#6B4E00" }}

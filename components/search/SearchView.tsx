@@ -18,6 +18,7 @@ import { cachedSearch } from "@/lib/ai-cache";
 import {
   feed, people, searchDemo, searchExtraTasks, searchPage as copy,
   type SearchStatus, type SearchTask, type Source,
+  itemHref,
 } from "@/data/mock-data";
 
 const SOURCE_ICON: Record<Source | "WorkRadar", React.ComponentType<{ size?: number }>> = {
@@ -39,7 +40,7 @@ const buildTasks = (items: ReturnType<typeof useWork>["items"]): SearchTask[] =>
   ...items.map((f) => ({
     id: f.id, src: f.src, ref: f.ref, title: f.title, chip: f.chip,
     waiting: f.meta.find((m) => m.label === "Waiting On")?.value.split(" · ")[0],
-    people: f.assignees, statuses: f.status === "open" ? feedStatuses({ ...f, chip: f.baseChip }) : [], href: `/item/${f.id}`,
+    people: f.assignees, statuses: f.status === "open" ? feedStatuses({ ...f, chip: f.baseChip }) : [], href: itemHref(f.id, "search"),
   })),
   ...searchExtraTasks,
 ];
@@ -151,7 +152,7 @@ export function SearchView() {
             >
               {copy.nudge}
             </button>
-            <ButtonLink variant="secondary" href={copy.openItemHref} className="!h-9">{copy.openItem}</ButtonLink>
+            <ButtonLink variant="secondary" href={`${copy.openItemHref}?from=search`} className="!h-9">{copy.openItem}</ButtonLink>
           </div>
         </AIBox>
 

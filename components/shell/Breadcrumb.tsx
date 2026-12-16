@@ -1,9 +1,13 @@
 "use client";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CaretRight, MagnifyingGlass } from "@phosphor-icons/react";
 import { SOURCE_ICON } from "@/components/FeedCard";
 import { NAV_ICONS } from "@/components/shell/nav-icons";
 import { breadcrumbCopy as t, feedPage, nav, settingsNav, type FeedItem } from "@/data/mock-data";
+
+/** sessionStorage key where the top bar remembers the last page that is not an Item Details page. */
+export const PREV_KEY = "workradar-prev-page";
 
 type Icon = React.ComponentType<{ size?: number }>;
 
@@ -24,11 +28,16 @@ export function crumbFor(href: string): { label: string; Icon: Icon } {
 }
 
 /** Item Details only: [icon] Previous page › [icon] this item. */
-export function Breadcrumb({ item, from }: { item?: FeedItem; from: string }) {
+export function Breadcrumb({ item }: { item?: FeedItem }) {
+  const from = useSyncExternalStore(
+    () => () => {},
+    () => { try { return window.sessionStorage.getItem(PREV_KEY) ?? ""; } catch { return ""; } },
+    () => "",
+  );
   const prev = crumbFor(from || "/feed");
   const Current = item ? SOURCE_ICON[item.src] : undefined;
   return (
-    <nav aria-label={t.label} className="min-w-0">
+    <nav aria-label={t.label} className="mb-3 min-w-0">
       <ol className="flex h-6 min-w-0 items-center text-[16px] leading-6">
         <li className="flex min-w-0 shrink-0 items-center">
           <Link
