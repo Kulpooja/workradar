@@ -43,7 +43,7 @@ export function TopBar() {
 
       <form
         role="search"
-        className="flex h-9 w-full max-w-[420px] flex-1 items-center gap-2 rounded-control border border-line-strong bg-white px-3 text-text-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-flame"
+        className="flex h-9 w-full max-w-[420px] flex-1 items-center gap-2 rounded-control border border-line-strong bg-white px-3 text-text-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-flame"
         onSubmit={(e) => {
           e.preventDefault();
           const q = value.trim();
@@ -77,6 +77,7 @@ export function TopBar() {
             className="gap-1.5"
             onClick={() => {
               if (path === "/assigned") work.openCreate();
+              else if (meta.create) work.openCreateTask();
               else if (!itemId) toast(meta.toast ?? dashboardCopy.createTaskToast);
               else if (openItem?.status === "done") work.reopen([itemId]);
               else work.requestDone([itemId]);

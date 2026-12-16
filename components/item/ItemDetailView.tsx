@@ -11,16 +11,18 @@ import { Button, IconButton } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Checkbox } from "@/components/Checkbox";
 import { Chip } from "@/components/Chip";
-import { JiraMark } from "@/components/icons";
+import { JiraMark, RadarMark, Sparkle } from "@/components/icons";
 import { Modal } from "@/components/Modal";
 import { SnoozeButton } from "@/components/SnoozeMenu";
 import { useToast } from "@/components/Toast";
 import { useWork, type WorkItem } from "@/lib/work-store";
 import { ScrollArea } from "@/components/shell/ScrollArea";
 import { blockerRows, cachedBlocker, cachedCheck, cachedItemSummary, cachedNudge } from "@/lib/ai-cache";
-import { doneBanner, doneStamp, feedPage, itemDetails, subtaskCopy, summaryStrip, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
+import { demoNow } from "@/lib/demo-clock";
+import { NOW_DATE, createTaskCopy, doneBanner, feedPage, itemDetails, subtaskCopy, summaryStrip, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
 
-const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
+const SOURCE_ICON: Record<Source | "WorkRadar", React.ComponentType<{ size?: number }>> = {
+  WorkRadar: RadarMark,
   GitHub: GithubLogo, Slack: SlackLogo, Email: EnvelopeSimple, Jira: JiraMark,
 };
 const BLUE_LABEL = "#4F6A88";
@@ -36,8 +38,20 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
   const toast = useToast();
   const SourceIcon = SOURCE_ICON[item.src];
 
+  const task = work.task(item.id); // set for tasks made with Create Task
   const chips = item.status === "open" ? detail?.chips ?? [item.chip] : [item.chip];
-  const headerLine = [item.src, item.ref, detail?.opened].filter(Boolean).join(" · ");
+  const headerLine = task
+    ? [item.src, createTaskCopy.opened(people.AS.name)].join(" · ")
+    : [item.src, item.ref, detail?.opened].filter(Boolean).join(" · ");
+  const taskSteps = createTaskCopy.progress.map((p, i) => ({ ...p, date: i === 0 ? NOW_DATE.slice(0, 6) : undefined }));
+  const timeline = task
+    ? [
+        ...(task.assignees[0] !== people.AS.id || task.assignees.length > 1
+          ? [{ when: `Today, ${task.createdAt}`, who: "AS", what: copy.assignedLine(task.assignees.map((id) => people[id].name)) }]
+          : []),
+        { when: `Today, ${task.createdAt}`, who: "AS", what: createTaskCopy.activity },
+      ]
+    : detail?.timeline;
   const openSource = () => toast(feedPage.itemToast.openIn(item.src, item.ref));
 
   return (
@@ -61,25 +75,43 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
             <h2 className="mt-3 text-[24px] font-semibold leading-8">{item.title}</h2>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[14px] text-text-2">
               <span>{headerLine}</span>
-              <button type="button" onClick={openSource} className="inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium text-flame hover:text-flame-hover hover:underline">
+              {!task && <button type="button" onClick={openSource} className="inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium text-flame hover:text-flame-hover hover:underline">
                 {copy.openIn(item.src)}
                 <ArrowSquareOut size={16} />
-              </button>
+              </button>}
             </p>
           </Card>
 
           {item.status === "done" && <DoneBanner item={item} />}
 
-          {/* 2. AI box */}
-          <AiSection item={item} />
+          {/* 2. AI box (a new task has no activity yet, so it only gets a small note) */}
+          {task ? (
+            <p className="flex items-center gap-2 px-1 text-[13px] text-text-2">
+              <Sparkle size={16} className="shrink-0 text-ai-icon" />
+              {createTaskCopy.noInsights}
+            </p>
+          ) : (
+            <AiSection item={item} />
+          )}
 
           {/* 3. Progress */}
-          {detail && <ProgressCard steps={item.status === "done" ? finishSteps(detail.progress) : detail.progress} />}
+          {(detail || task) && (() => {
+            const steps = detail?.progress ?? taskSteps;
+            return <ProgressCard steps={item.status === "done" ? finishSteps(steps) : steps} />;
+          })()}
+
+          {task?.description && (
+            <Card className="p-5">
+              <h3 className="text-[16px] font-semibold">{createTaskCopy.descriptionTitle}</h3>
+              <p className="mt-2 whitespace-pre-wrap text-[14px] leading-5">{task.description}</p>
+            </Card>
+          )}
 
           {/* 4. Pinned note */}
           {detail && <PinnedNote note={detail.pinnedNote} />}
 
           {/* 5. Subtasks + Blocks */}
+          {task && <Subtasks id={item.id} />}
           {detail && (
             <div className="grid gap-4 md:grid-cols-2">
               <Subtasks id={item.id} />
@@ -103,13 +135,13 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
           )}
 
           {/* 6. Activity */}
-          {detail && (
+          {timeline && (
             <Card className="p-5">
               <h3 className="text-[16px] font-semibold">{copy.timelineTitle}</h3>
               <ol className="mt-4">
-                {detail.timeline.map((t, i) => (
+                {timeline.map((t, i) => (
                   <li key={t.when + t.what} className="relative flex gap-3 pb-5 last:pb-0">
-                    {i < detail.timeline.length - 1 && <span aria-hidden className="absolute bottom-0 left-[13px] top-7 w-px bg-line" />}
+                    {i < timeline.length - 1 && <span aria-hidden className="absolute bottom-0 left-[13px] top-7 w-px bg-line" />}
                     <Avatar id={t.who} />
                     <div className="min-w-0">
                       <p className="text-[14px] leading-5"><b className="font-semibold">{people[t.who].name}</b> {t.what}</p>
@@ -131,7 +163,7 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
 /* ---------- Done state ---------- */
 /** Every step done; the last step gets today's date. */
 function finishSteps(steps: NonNullable<(typeof itemDetails)[string]>["progress"]) {
-  return steps.map((s, i) => ({ ...s, state: "done" as const, date: i === steps.length - 1 ? doneStamp.date : s.date }));
+  return steps.map((s, i) => ({ ...s, state: "done" as const, date: i === steps.length - 1 ? NOW_DATE : s.date }));
 }
 
 function DoneBanner({ item }: { item: WorkItem }) {
@@ -144,7 +176,7 @@ function DoneBanner({ item }: { item: WorkItem }) {
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-card border border-[#BFE8CF] bg-[#EEF9F2] px-4 py-3">
       <CheckCircle size={22} weight="fill" className="shrink-0 text-[#17663A]" aria-hidden />
-      <p className="min-w-0 flex-1 text-[14px] font-medium text-espresso">{next ? doneBanner.text : doneBanner.caughtUp}</p>
+      <p className="min-w-0 flex-1 text-[14px] font-medium text-espresso">{next ? doneBanner.text(item.doneAt ?? demoNow().stamp) : doneBanner.caughtUp}</p>
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -404,6 +436,7 @@ function Subtasks({ id }: { id: string }) {
 /* ---------- Details column ---------- */
 function DetailsCard({ item }: { item: WorkItem }) {
   const detail = itemDetails[item.id];
+  const task = useWork().task(item.id);
   const toast = useToast();
   const f = copy.fields;
   const rows: { label: string; value: ReactNode }[] = [];
@@ -431,7 +464,7 @@ function DetailsCard({ item }: { item: WorkItem }) {
     if (item.status === "open") rows.push({ label: f.priority, value: <Chip>{d.priorityChip}</Chip> });
     rows.push({ label: f.source, value: <span className="text-[14px]">{d.source}</span> });
   } else {
-    rows.push({ label: f.owner, value: person(item.owner) });
+    rows.push({ label: f.owner, value: person(item.owner, undefined, !!task) });
     const others = item.assignees.filter((a) => a !== item.owner);
     if (others.length) rows.push({ label: f.collaborators, value: <span className="flex flex-col gap-2">{others.map((id) => <span key={id}>{person(id)}</span>)}</span> });
     const waiting = metaValue(item, "Waiting On");
@@ -439,7 +472,8 @@ function DetailsCard({ item }: { item: WorkItem }) {
     const due = metaValue(item, "Due");
     if (due) rows.push({ label: f.due, value: <span className="text-[14px]">{due}</span> });
     if (item.baseChip.startsWith("P1") && item.status === "open") rows.push({ label: f.priority, value: <Chip>{item.chip}</Chip> });
-    rows.push({ label: f.source, value: <span className="text-[14px]">{item.src === "Email" ? item.src : `${item.src} ${item.ref}`}</span> });
+    const source = task ? (task.createIn === "WorkRadar" ? "WorkRadar" : createTaskCopy.draftFor(task.createIn)) : item.src === "Email" ? item.src : `${item.src} ${item.ref}`;
+    rows.push({ label: f.source, value: <span className="text-[14px]">{source}</span> });
   }
 
   return (

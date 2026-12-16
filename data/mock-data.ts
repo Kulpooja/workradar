@@ -1,7 +1,10 @@
 // WorkRadar mock data. All copy and data for the MVP live here.
 // "Now" is Tuesday, 15 Dec 2026, 10:12 (IST).
 
-export const NOW = { date: "Tuesday, 15 Dec 2026", time: "10:12" };
+export const NOW_DATE = "15 Dec 2026";
+export const NOW_TIME = "10:12";
+export const NOW_ISO = "2026-12-15"; // same day, for date pickers
+export const NOW = { date: `Tuesday, ${NOW_DATE}`, time: NOW_TIME };
 
 export type Source = "GitHub" | "Jira" | "Slack" | "Email";
 export type Person = { id: string; name: string; role: string; bg: string; fg: string; openCount?: number };
@@ -21,12 +24,18 @@ export const people: Record<string, Person> = {
 };
 
 export const me = people.AS;
+// Shown under the top bar on any page when the URL has ?demo=error.
+export const errorBanner = {
+  text: "Jira didn’t sync. Showing data from 10:06.",
+  retry: "Retry",
+  retryToast: "Jira synced again",
+};
 export const syncedLabel = "4 tools synced 6 min ago";
 
 // ---------- Priority Feed (already ranked by the AI; index 0 = top) ----------
 export type FeedItem = {
   id: string;
-  src: Source;
+  src: Source | "WorkRadar";
   ref: string;            // e.g. "PR #482"
   title: string;
   chip: string;           // sentence case. "P1 · …" = priority, "Blocked …" = blocked
@@ -238,6 +247,7 @@ export const itemPage = {
   blocksCount: (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`,
   timelineTitle: "Activity",
   todo: "To do",
+  assignedLine: (names: string[]) => `assigned ${names[0]} (Owner)${names.length > 1 ? ` and ${names.slice(1).join(", ")}` : ""}`,
   blockerLabel: "BLOCKER",
   showBreakdown: "Show breakdown",
   hideBreakdown: "Hide breakdown",
@@ -279,7 +289,7 @@ export const searchDemo = {
 
 export type SearchStatus = "Blocked" | "In Review" | "Due Today" | "Stale";
 export type SearchTask = {
-  id: string; src: Source; ref: string; title: string; chip: string;
+  id: string; src: Source | "WorkRadar"; ref: string; title: string; chip: string;
   waiting?: string; people: string[]; statuses: SearchStatus[]; href?: string;
 };
 // Extra tasks (not in the Priority Feed). Vikram Nair owns or works on these.
@@ -315,8 +325,13 @@ export const searchPage = {
 
 // ---------- Snooze options ----------
 export const snoozeOptions = ["Later today · 16:00", "Tomorrow · 09:00", "Next week · Mon 09:00"];
-/** "Tomorrow · 09:00" → "Tomorrow 09:00" (used in chips and toasts). */
-export const snoozeWhen = (option: string) => option.replace(" · ", " ");
+/** "Later today · 16:00" → "16:00 today", "Tomorrow · 09:00" → "09:00 tomorrow", "Next week · Mon 09:00" → "Mon 09:00". */
+export const snoozeWhen = (option: string) => {
+  const time = option.split(" · ")[1] ?? option;
+  if (option.startsWith("Later today")) return `${time} today`;
+  if (option.startsWith("Tomorrow")) return `${time} tomorrow`;
+  return time; // "Mon 09:00"
+};
 
 // ---------- Manager actions (Assign, Mark Done, Snooze) ----------
 /** AI-suggested person per item, with a one-line reason and its source. The manager still picks. */
@@ -359,9 +374,8 @@ export const assignCopy = {
   toast: (names: string[]) => `Assigned to ${names[0]}${names.length > 1 ? ` + ${names.length - 1}` : ""}`,
   toastMany: (n: number, names: string[]) => `${n} ${n === 1 ? "task" : "tasks"} assigned to ${names[0]}${names.length > 1 ? ` + ${names.length - 1}` : ""}`,
 };
-export const doneStamp = { date: "16 Dec 2026", time: "19:20" };
 export const doneBanner = {
-  text: `Marked done · ${doneStamp.date}, ${doneStamp.time}`,
+  text: (stamp: string) => `Marked done · ${stamp}`,
   caughtUp: "You’re all caught up",
   undo: "Undo",
   backToTodo: "Back to To Do",
@@ -468,12 +482,12 @@ export const nav: { group: string; items: NavItem[] }[] = [
 export const settingsNav: NavItem = { href: "/settings", label: "Settings", icon: "settings" };
 
 // Page title and the one contextual primary button, per route.
-export const pageMeta: Record<string, { title: string; action?: string; plus?: boolean; toast?: string }> = {
-  "/": { title: "Dashboard", action: "Create Task", plus: true },
-  "/feed": { title: "To Do", action: "Create Task", plus: true },
+export const pageMeta: Record<string, { title: string; action?: string; plus?: boolean; toast?: string; create?: boolean }> = {
+  "/": { title: "Dashboard", action: "Create Task", plus: true, create: true },
+  "/feed": { title: "To Do", action: "Create Task", plus: true, create: true },
   "/item": { title: "Item Details", action: "Mark Done" },
-  "/search": { title: "Search", action: "Create Task", plus: true },
-  "/blocked": { title: "Blocked", action: "Create Task", plus: true },
+  "/search": { title: "Search", action: "Create Task", plus: true, create: true },
+  "/blocked": { title: "Blocked", action: "Create Task", plus: true, create: true },
   "/assigned": { title: "Assigned", action: "Assign Task", plus: true },
   "/reports": { title: "Reports" },
   "/logs": { title: "Logs" },
@@ -579,6 +593,66 @@ export const dashboardCopy = {
   nudge: "Nudge 2 Not Started",
   nudgeToast: "Nudge queued for 2 not-started tasks",
   createTaskToast: "Create Task is designed, not in this MVP",
+};
+
+/** A date from the picker ("2026-12-17") as the app writes it: card/details "17 Dec 2026" ("Today, 15 Dec 2026"), table "17 Dec" ("Today"). */
+export function dueLabels(iso: string): { full: string; short: string; today: boolean } {
+  const [y, m, d] = iso.split("-").map(Number);
+  const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1];
+  const today = iso === NOW_ISO;
+  return { full: today ? `Today, ${d} ${mon} ${y}` : `${d} ${mon} ${y}`, short: today ? "Today" : `${d} ${mon}`, today };
+}
+
+// ---------- Create Task drawer ----------
+export const createTaskCopy = {
+  title: "Create Task",
+  titleLabel: "Title",
+  titlePlaceholder: "What needs doing?",
+  titleError: "Add a title to create the task.",
+  descLabel: "Description",
+  descOptional: "Optional",
+  descPlaceholder: "Add context, links or what “done” looks like",
+  createInLabel: "Create In",
+  createIn: ["WorkRadar", "Jira", "GitHub"] as const,
+  createInNote: "Creates a draft in WorkRadar now; syncing to the tool is designed, not in this MVP",
+  assignLabel: "Assign To",
+  assignHint: "First pick is the Owner ★. If nobody is picked, you are the Owner.",
+  dueLabel: "Due Date",
+  noDue: "No due date",
+  clearDue: "Clear",
+  priorityLabel: "Priority",
+  priorities: ["Normal", "Urgent"] as const,
+  chipNormal: "Not started",
+  chipUrgentToday: "P1 · Due today",
+  chipUrgent: "P1 · Urgent",
+  attach: "Attach File or Proof",
+  attachToast: "Attachments are designed, not in this MVP",
+  cancel: "Cancel",
+  create: "Create Task",
+  created: "Task created",
+  open: "Open",
+  stage: "Not started",
+  reason: "You created this task today.",
+  rule: "Created in WorkRadar",
+  opened: (name: string) => `Created ${NOW_DATE} by ${name}`,
+  draftFor: (tool: string) => `WorkRadar · draft for ${tool}`,
+  discardTitle: "Discard this task?",
+  discardBody: "What you typed will be lost.",
+  keepEditing: "Keep Editing",
+  discard: "Discard",
+  noInsights: "AI insights appear once there’s activity on this task",
+  descriptionTitle: "Description",
+  progress: [
+    { label: "Created", state: "done" },
+    { label: "Picked Up", state: "todo" },
+    { label: "In Progress", state: "todo" },
+    { label: "In Review", state: "todo" },
+    { label: "Done", state: "todo" },
+  ] as { label: string; state: "done" | "current" | "todo" }[],
+  activity: "created this task",
+  notFoundTitle: "Task not found",
+  notFoundBody: "This task may have been removed or undone.",
+  backToTodo: "Back to To Do",
 };
 
 export const feedPage = {
@@ -859,7 +933,8 @@ export const reportsPage = {
   currentWeek: "Week of 8–15 Dec",
   past: ["Week of 1–8 Dec", "Week of 24 Nov–1 Dec", "Week of 17–24 Nov"],
   sent: "Sent",
-  sentBanner: "Sent to #leadership · 16 Dec 2026, 22:07 · 12 people",
+  sentBanner: (stamp: string) => `Sent to #leadership · ${stamp} · 12 people`,
+  sentNote: "Sent. To change it, edit the message in Slack.",
   undo: "Undo",
   sentButton: "Sent",
   newDraft: "Start New Draft",
@@ -912,12 +987,12 @@ export const logPage = {
   dateLabel: "Date",
   dates: ["Today", "Yesterday", "This week"],
   groupLabel: { today: "Today · 15 Dec 2026", yesterday: "Yesterday · 14 Dec 2026", dec13: "13 Dec 2026" } as Record<LogDay, string>,
-  by: "by Ananya Shah",
   listLabel: "Log events",
   emptyTitle: "No events match these filters",
   emptyBody: "Try a different source or date, or clear the filters.",
   clear: "Clear Filters",
   me: "Ananya Shah",
+  you: "You",
   // Sentences for actions taken in WorkRadar (the view adds the name in front). Item names become links.
   assigned: (to: string[]) => ["assigned ", ` to ${to.join(", ")}`] as const,
   doneText: "marked ",
@@ -928,6 +1003,7 @@ export const logPage = {
   nudgedText: (name: string) => `nudged ${name} on `,
   unblockedText: "unblocked ",
   reportText: "sent the weekly update to #leadership",
+  createdTask: "created ",
   createdText: (title: string, name: string) => `created “${title}” and assigned it to ${name}`,
 };
 

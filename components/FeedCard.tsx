@@ -10,12 +10,13 @@ import { ProgressRing } from "./ProgressRing";
 import { AvatarStack } from "./Avatar";
 import { IconButton } from "./Button";
 import { Checkbox } from "./Checkbox";
-import { JiraMark, Sparkle } from "./icons";
+import { JiraMark, RadarMark, Sparkle } from "./icons";
 import { SnoozeOptions } from "./SnoozeMenu";
 import { cachedFlagReason } from "@/lib/ai-cache";
 import { actionCopy, feedPage, ui, type FeedItem, type Source } from "@/data/mock-data";
 
-export const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
+export const SOURCE_ICON: Record<Source | "WorkRadar", React.ComponentType<{ size?: number }>> = {
+  WorkRadar: RadarMark,
   GitHub: GithubLogo,
   Slack: SlackLogo,
   Email: EnvelopeSimple,
@@ -74,7 +75,7 @@ export function FeedCard({
     { label: ui.menu.markDone, run: actions.onMarkDone, show: !finished },
     { label: ui.menu.snooze, run: () => setSnoozing(true), show: !finished, keepOpen: true },
     { label: ui.menu.bookSlot, run: actions.onBookSlot, show: blocked },
-    { label: ui.menu.openIn(item.src), run: actions.onOpenSource, show: true },
+    { label: ui.menu.openIn(item.src), run: actions.onOpenSource, show: item.src !== "WorkRadar" },
   ];
 
   return (

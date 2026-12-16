@@ -32,7 +32,7 @@ export function Drawer({
       returnTo.current = document.activeElement as HTMLElement | null;
       const r = requestAnimationFrame(() => {
         setEntered(true);
-        panel.current?.focus();
+        (panel.current?.querySelector<HTMLElement>("[data-autofocus]") ?? panel.current)?.focus();
       });
       return () => cancelAnimationFrame(r);
     }

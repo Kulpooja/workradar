@@ -1,4 +1,5 @@
 "use client";
+import { demoNow } from "@/lib/demo-clock";
 import { useState } from "react";
 import Link from "next/link";
 import { Check, CaretRight } from "@phosphor-icons/react";
@@ -24,6 +25,7 @@ export function ReportsView() {
   const [draft, setDraft] = useState(AI_DRAFT);
   const [confirm, setConfirm] = useState(false);
   const [sent, setSent] = useState(false); // the card shows the sent state
+  const [sentAt, setSentAt] = useState(""); // demo-clock time of the send
   const [inPast, setInPast] = useState(false); // the week is listed in Past Reports
   const edited = draft !== AI_DRAFT;
 
@@ -37,6 +39,7 @@ export function ReportsView() {
   const send = () => {
     setConfirm(false);
     setSent(true);
+    setSentAt(demoNow().stamp);
     setInPast(true);
     work.logReport(true);
     toast(t.sentToast, unsend);
@@ -135,7 +138,7 @@ export function ReportsView() {
           {sent && (
             <div role="status" className="-mx-5 -mt-5 mb-4 flex items-center gap-3 rounded-t-card border-b border-[#BFE3CC] bg-[#E6F5EB] px-5 py-3 text-[14px] text-[#17663A]">
               <Check size={18} weight="bold" aria-hidden />
-              <span className="flex-1 font-medium">{t.sentBanner}</span>
+              <span className="flex-1 font-medium">{t.sentBanner(sentAt)}</span>
               <button type="button" onClick={unsend} className="cursor-pointer rounded-sm font-semibold underline-offset-2 hover:underline">{t.undo}</button>
             </div>
           )}
@@ -155,9 +158,9 @@ export function ReportsView() {
             readOnly={sent}
             onChange={(e) => setDraft(e.target.value)}
             rows={16}
-            className="mt-4 w-full resize-y rounded-control border border-ai-line bg-white p-3 text-[14px] leading-6 text-espresso focus:outline-2 focus:outline-offset-2 focus:outline-flame"
+            className="mt-4 w-full resize-y rounded-control border border-ai-line bg-white p-3 text-[14px] leading-6 text-espresso focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame"
           />
-          <p className="mt-2 text-[12px] text-text-2">{wu.note} · {ui.ai.note}</p>
+          <p className="mt-2 text-[12px] text-text-2">{sent ? t.sentNote : `${wu.note} · ${ui.ai.note}`}</p>
           <div className="mt-3 flex justify-end gap-2">
             <Button variant="secondary" onClick={sent ? startNew : regenerate}>{sent ? t.newDraft : t.regenerate}</Button>
             {sent ? (

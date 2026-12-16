@@ -44,7 +44,7 @@ export function LogsView() {
         <h2 className="text-[24px] font-semibold leading-8">{t.title}</h2>
         <p className="mt-1 text-[14px] text-text-2">{t.subtitle}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <label className="flex h-8 w-[260px] items-center gap-2 rounded-control border border-line-strong bg-white px-3 text-text-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-flame">
+          <label className="flex h-8 w-[260px] items-center gap-2 rounded-control border border-line-strong bg-white px-3 text-text-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-flame">
             <MagnifyingGlass size={16} aria-hidden />
             <input
               type="search"
@@ -117,7 +117,7 @@ function Row({ e }: { e: LogEvent }) {
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-tile text-text-3" title={e.src}><Icon size={18} /></span>
       <Avatar id={e.who} />
       <p className="min-w-0 flex-1 pt-0.5 leading-5">
-        <span className="font-medium">{people[e.who].name}</span>{" "}
+        <span className="font-medium">{e.src === "WorkRadar" && e.who === "AS" ? t.you : people[e.who].name}</span>{" "}
         {e.segs.map((s, i) =>
           typeof s === "string" ? (
             <span key={i}>{s}</span>
@@ -125,7 +125,6 @@ function Row({ e }: { e: LogEvent }) {
             <Link key={i} href={`/item/${s.id}`} className="rounded-sm font-medium text-flame hover:text-flame-hover hover:underline">{s.label}</Link>
           ),
         )}
-        {e.note && <span className="ml-2 text-[12px] text-text-2">{e.note}</span>}
       </p>
       <span className="shrink-0 pt-1 text-[12px] text-text-2">{e.ref}</span>
     </li>

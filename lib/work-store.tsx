@@ -6,25 +6,40 @@ import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import { AssignDrawer } from "@/components/AssignDrawer";
+import { CreateTaskDrawer, type CreateIn, type NewTaskValues } from "@/components/CreateTaskDrawer";
 import { useToast } from "@/components/Toast";
+import { demoNow } from "@/lib/demo-clock";
 import {
-  actionCopy, assignCopy, defaultSettings, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, logPage, people, snoozeWhen, subtaskCopy,
+  actionCopy, assignCopy, createTaskCopy, defaultSettings, dueLabels, me, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, logPage, people, snoozeWhen, subtaskCopy,
   type AssignedRow, type FeedItem, type LogEvent, type LogSeg,
 } from "@/data/mock-data";
 
 export type Subtask = { title: string; done: boolean; added?: boolean };
 export type Status = "open" | "done" | "snoozed";
 /** `blocked` is true while the item is Blocked and the manager has not unblocked it. */
-export type WorkItem = FeedItem & { status: Status; baseChip: string; blocked: boolean };
+export type WorkItem = FeedItem & { status: Status; baseChip: string; blocked: boolean; doneAt?: string };
 export type TabKey = "priority" | "blocked" | "reviews" | "due" | "snoozed" | "done" | "assigned";
 
 /** Changes the manager makes on the Assigned page (owner, due date, follow-up snooze, title, delete). */
 type RowOv = { owner?: string; due?: string; followUp?: string; title?: string; deleted?: boolean };
 /** An Assigned row with the shared store applied (done, snoozed, unblocked, reassigned). */
 export type AssignedRowView = AssignedRow & { followUp?: string; href?: string };
-const feedIds = new Set(feed.map((f) => f.id));
 
-type Override = { status?: Status; when?: string; assignees?: string[]; unblocked?: boolean; before?: { status?: Status; when?: string } };
+/** A task made with Create Task. It shows up in To Do (as a feed item) and in Assigned (as a row). */
+export type CreatedTask = { id: string; title: string; description: string; createIn: CreateIn; assignees: string[]; due: string; urgent: boolean; createdAt: string };
+function taskItem(t: CreatedTask, title: string, progress: [number, number]): FeedItem {
+  const due = t.due ? dueLabels(t.due) : undefined;
+  const c = createTaskCopy;
+  return {
+    id: t.id, src: "WorkRadar", ref: "WorkRadar", title,
+    chip: t.urgent ? (due?.today ? c.chipUrgentToday : c.chipUrgent) : c.chipNormal,
+    meta: [{ icon: "stage", label: "Stage", value: c.stage }, { icon: "due", label: "Due", value: due?.full ?? c.noDue }],
+    owner: t.assignees[0], assignees: t.assignees, progress, comments: 0,
+    why: { reason: c.reason, rule: c.rule, source: "WorkRadar" },
+  };
+}
+
+type Override = { status?: Status; when?: string; doneAt?: string; assignees?: string[]; unblocked?: boolean; before?: { status?: Status; when?: string } };
 type Overrides = Record<string, Override | undefined>;
 
 const isBlocked = (i: FeedItem) => i.chip.toLowerCase().startsWith("blocked");
@@ -54,7 +69,7 @@ function apply(f: FeedItem, o: Override | undefined): WorkItem {
     : status === "snoozed" ? actionCopy.snoozedChip(o?.when ?? "")
     : isBlocked(f) && o?.unblocked ? actionCopy.unblockedChip
     : f.chip;
-  return { ...f, chip, status, baseChip: f.chip, blocked, assignees, owner: assignees[0] ?? f.owner };
+  return { ...f, chip, status, baseChip: f.chip, blocked, assignees, doneAt: status === "done" ? o?.doneAt : undefined, owner: assignees[0] ?? f.owner };
 }
 
 type Store = {
@@ -80,8 +95,14 @@ type Store = {
   unblock: (ids: string[], message: string) => void;
   /** Assigned page rows, live. */
   assignedRows: AssignedRowView[];
-  /** Open the Assign drawer to create a new WorkRadar task. */
+  /** Open the Assign drawer to create a new WorkRadar task (Assigned page). */
   openCreate: () => void;
+  /** Open the Create Task drawer (top-bar button). */
+  openCreateTask: () => void;
+  /** A task made with Create Task, with its description and details. */
+  task: (id: string) => CreatedTask | undefined;
+  /** False until the saved copy has been read, so a page for a saved task does not say "not found" too early. */
+  ready: boolean;
   setRowDue: (id: string, due: string) => void;
   snoozeFollowUp: (id: string, option: string) => void;
   editRow: (id: string, title: string) => void;
@@ -100,7 +121,7 @@ type Store = {
   resetDemo: () => void;
 };
 
-const PRISTINE = JSON.stringify({ overrides: {}, rowOv: {}, created: [], subs: {}, nudged: [], actionLog: [], settings: defaultSettings });
+const PRISTINE = JSON.stringify({ overrides: {}, rowOv: {}, created: [], tasks: [], subs: {}, nudged: [], actionLog: [], settings: defaultSettings });
 const Ctx = createContext<Store | null>(null);
 
 export function WorkProvider({ children }: { children: ReactNode }) {
@@ -109,6 +130,8 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const [assign, setAssign] = useState<{ ids: string[]; open: boolean; seq: number; create?: boolean }>({ ids: [], open: false, seq: 0 });
   const [rowOv, setRowOv] = useState<Record<string, RowOv | undefined>>({});
   const [created, setCreated] = useState<AssignedRow[]>([]);
+  const [tasks, setTasks] = useState<CreatedTask[]>([]);
+  const [createTask, setCreateTask] = useState({ open: false, seq: 0 });
   const newId = useRef(0);
   const [subs, setSubs] = useState<Record<string, Subtask[]>>({});
   const [confirm, setConfirm] = useState<{ ids: string[]; after?: () => void } | null>(null);
@@ -116,6 +139,8 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const [nudged, setNudgedSet] = useState<ReadonlySet<string>>(new Set());
   const [actionLog, setActionLog] = useState<LogEvent[]>([]);
   const logSeq = useRef(0);
+  const tasksLive = useRef(tasks);
+  useEffect(() => { tasksLive.current = tasks; }, [tasks]);
   const [settings, setSettings] = useState<AppSettings>(defaultSettings);
   const [loaded, setLoaded] = useState(false);
 
@@ -132,6 +157,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
         if (isObj(d.overrides)) setOverrides(d.overrides);
         if (isObj(d.rowOv)) setRowOv(d.rowOv);
         if (isArr(d.created)) setCreated(d.created.filter((r: unknown) => isObj(r) && typeof (r as { id?: unknown }).id === "string"));
+        if (isArr(d.tasks)) setTasks(d.tasks.filter((t: Partial<CreatedTask> | null) => !!t && typeof t.id === "string" && typeof t.title === "string" && isArr(t.assignees) && t.assignees.length > 0));
         if (isObj(d.subs)) setSubs(d.subs);
         if (isArr(d.nudged)) setNudgedSet(new Set(d.nudged.filter((x: unknown) => typeof x === "string")));
         if (isArr(d.actionLog)) setActionLog(d.actionLog.filter((e: unknown) => isObj(e) && typeof (e as { id?: unknown }).id === "string" && isArr((e as { segs?: unknown }).segs)));
@@ -142,16 +168,11 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     } catch { /* bad or blocked storage: start fresh */ }
     setLoaded(true);
   }, []);
-  /** The mock clock starts at 10:12 and moves with the session, so new rows sit above today's tool activity. */
-  const stamp = () => {
-    const t = 10 * 60 + 12 + Math.floor(performance.now() / 60000);
-    return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-  };
   const addLogs = useCallback((rows: { key: string; segs: LogSeg[]; ref: string }[]) => {
     if (!rows.length) return;
-    const time = stamp();
+    const time = demoNow().time; // the demo clock, never the computer clock
     setActionLog((l) => [
-      ...rows.map((r): LogEvent => ({ id: r.key, day: "today", time, who: "AS", src: "WorkRadar", segs: r.segs, ref: r.ref, note: logPage.by })),
+      ...rows.map((r): LogEvent => ({ id: r.key, day: "today", time, who: "AS", src: "WorkRadar", segs: r.segs, ref: r.ref })),
       ...l.filter((e) => !rows.some((r) => r.key === e.id)),
     ]);
   }, []);
@@ -160,6 +181,8 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const linkOf = (id: string): { seg: LogSeg; ref: string } => {
     const f = feed.find((x) => x.id === id);
     if (f) return { seg: { id, label: f.title }, ref: f.ref };
+    const tk = tasksLive.current.find((x) => x.id === id);
+    if (tk) return { seg: { id, label: tk.title }, ref: "WorkRadar" };
     const r = [...created, ...assignedRows].find((x) => x.id === id);
     return { seg: r?.title ?? id, ref: r?.src ?? "WorkRadar" };
   };
@@ -181,16 +204,16 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!loaded) return;
     try {
-      const data = { overrides, rowOv, created, subs, nudged: [...nudged], actionLog, settings };
+      const data = { overrides, rowOv, created, tasks, subs, nudged: [...nudged], actionLog, settings };
       const pristine = JSON.stringify(data) === PRISTINE;
       if (pristine) window.localStorage.removeItem(STORAGE_KEY);
       else window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, newId: newId.current, logSeq: logSeq.current }));
     } catch { /* storage full or blocked: the app keeps working in memory */ }
-  }, [loaded, overrides, rowOv, created, subs, nudged, actionLog, settings]);
+  }, [loaded, overrides, rowOv, created, tasks, subs, nudged, actionLog, settings]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => setSettings((s) => ({ ...s, ...patch })), []);
   const resetDemo = useCallback(() => {
-    setOverrides({}); setRowOv({}); setCreated([]); setSubs({}); setNudgedSet(new Set()); setActionLog([]); setSettings(defaultSettings);
+    setOverrides({}); setRowOv({}); setCreated([]); setTasks([]); setCreateTask((c) => ({ ...c, open: false })); setSubs({}); setNudgedSet(new Set()); setActionLog([]); setSettings(defaultSettings);
     setConfirm(null); setHighlight(null); newId.current = 0; logSeq.current = 0;
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
   }, []);
@@ -203,11 +226,32 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const liveRows = useRef(rowOv);
   useEffect(() => { liveRows.current = rowOv; }, [rowOv]);
 
-  const items = useMemo(() => feed.map((f) => apply(f, overrides[f.id])), [overrides]);
+  // Tasks made with Create Task come first (newest on top), then the mock feed. Subtasks drive their progress.
+  const taskFeed = useMemo(
+    () => tasks.filter((t) => !rowOv[t.id]?.deleted).map((t) => {
+      const list = subs[t.id] ?? [];
+      return taskItem(t, rowOv[t.id]?.title ?? t.title, [list.filter((x) => x.done).length, list.length]);
+    }),
+    [tasks, rowOv, subs],
+  );
+  const items = useMemo(() => [...taskFeed, ...feed].map((f) => apply(f, overrides[f.id])), [taskFeed, overrides]);
+  const isItem = (id: string) => items.some((i) => i.id === id);
+
+  const taskRows = useMemo<AssignedRow[]>(
+    () => taskFeed.map((f) => {
+      const t = tasks.find((x) => x.id === f.id)!;
+      return {
+        id: f.id, feedId: f.id, src: "WorkRadar", title: f.title, owner: t.assignees[0], assigned: assignedPage.newRow.assigned,
+        due: t.due ? dueLabels(t.due).short : assignedPage.noDue, stage: "not-started", chip: createTaskCopy.chipNormal,
+        progress: f.progress, update: assignedPage.newRow.update, mine: true,
+      };
+    }),
+    [taskFeed, tasks],
+  );
 
   const rows = useMemo<AssignedRowView[]>(
     () =>
-      [...created, ...assignedRows]
+      [...taskRows, ...created, ...assignedRows]
         .filter((r) => !rowOv[r.id]?.deleted)
         .map((r) => {
           const ov = rowOv[r.id];
@@ -219,7 +263,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
           else if (it && r.stage === "blocked" && !it.blocked) Object.assign(v, { stage: "in-progress", chip: actionCopy.unblockedChip });
           return v;
         }),
-    [created, rowOv, items],
+    [taskRows, created, rowOv, items],
   );
 
   const count = useCallback(
@@ -239,6 +283,8 @@ export function WorkProvider({ children }: { children: ReactNode }) {
         if (now && !was) n += 1;
         if (was && !now) n -= 1;
       }
+      // Tasks made with Create Task add to the people they are assigned to.
+      for (const t of tasks) if (!rowOv[t.id]?.deleted && (overrides[t.id]?.assignees ?? t.assignees).includes(personId)) n += 1;
       // Assigned rows that are not feed items change the owner's load too.
       for (const r of [...created, ...assignedRows]) {
         if (r.feedId) continue;
@@ -250,7 +296,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
       }
       return n;
     },
-    [overrides, created, rowOv],
+    [overrides, created, tasks, rowOv],
   );
 
   /** Change some items, and give Undo the exact previous state of those same items. */
@@ -272,7 +318,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
         ids,
         (id) => {
           const cur = live.current[id];
-          return { ...cur, status: "done", before: { status: cur?.status, when: cur?.when } };
+          return { ...cur, status: "done", doneAt: demoNow().stamp, before: { status: cur?.status, when: cur?.when } };
         },
         actionCopy.doneToast(ids.length),
         after,
@@ -367,6 +413,31 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     setAssign((a) => ({ ids: [], open: true, seq: a.seq + 1, create: true }));
   }, []);
 
+  const openCreateTask = useCallback(() => setCreateTask((c) => ({ open: true, seq: c.seq + 1 })), []);
+
+  const createTaskNow = (v: NewTaskValues) => {
+    const id = `task-${++newId.current}`;
+    const task: CreatedTask = {
+      id, title: v.title, description: v.description, createIn: v.createIn, due: v.due, urgent: v.urgent,
+      assignees: v.picks.length ? v.picks : [me.id], // nobody picked: you own it
+      createdAt: demoNow().time,
+    };
+    setCreateTask((c) => ({ ...c, open: false }));
+    setTasks((t) => [task, ...t]);
+    const key = `create-${id}`;
+    addLogs([{ key, segs: [logPage.createdTask, { id, label: v.title }], ref: "WorkRadar" }]);
+    toast(
+      createTaskCopy.created,
+      () => {
+        setTasks((t) => t.filter((x) => x.id !== id));
+        setOverrides((o) => { const n = { ...o }; delete n[id]; return n; });
+        setSubs((x) => { const n = { ...x }; delete n[id]; return n; });
+        unlog([key]);
+      },
+      { label: createTaskCopy.open, onClick: () => router.push(`/item/${id}`) },
+    );
+  };
+
   const openAssign = useCallback((ids: string[], after?: () => void) => {
     afterAssign.current = after;
     setAssign((a) => ({ ids, open: true, seq: a.seq + 1, create: false }));
@@ -387,7 +458,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
       toast(assignedPage.createToast(title, names[0]), () => { setCreated((c) => c.filter((r) => r.id !== id)); unlog([key]); });
       return;
     }
-    if (assign.ids.every((id) => !feedIds.has(id))) {
+    if (assign.ids.every((id) => !isItem(id))) {
       setAssign((a) => ({ ...a, open: false }));
       assign.ids.forEach((id) => {
         const l = linkOf(id);
@@ -411,7 +482,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   };
 
   const store: Store = {
-    assignedRows: rows, openCreate, setRowDue, snoozeFollowUp, editRow, deleteRow,
+    assignedRows: rows, openCreate, openCreateTask, task: (id) => tasks.find((t) => t.id === id), ready: loaded, setRowDue, snoozeFollowUp, editRow, deleteRow,
     items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged, actionLog, settings, updateSettings, resetDemo,
     logReport: (on) => { if (on) addLogs([{ key: "report", segs: [logPage.reportText], ref: "#leadership" }]); else unlog(["report"]); },
     item: (id) => items.find((i) => i.id === id),
@@ -443,11 +514,18 @@ export function WorkProvider({ children }: { children: ReactNode }) {
         targets={[
           ...items.filter((i) => assign.ids.includes(i.id)),
           // Rows that are not feed items still need a target for the drawer (title and current owner).
-          ...rows.filter((r) => !feedIds.has(r.id) && assign.ids.includes(r.id)).map((r) => ({ id: r.id, title: r.title, assignees: [r.owner] }) as unknown as FeedItem),
+          ...rows.filter((r) => !isItem(r.id) && assign.ids.includes(r.id)).map((r) => ({ id: r.id, title: r.title, assignees: [r.owner] }) as unknown as FeedItem),
         ]}
         openCount={openCount}
         onClose={() => setAssign((a) => ({ ...a, open: false }))}
         onConfirm={confirmAssign}
+      />
+      <CreateTaskDrawer
+        key={`create-task-${createTask.seq}`}
+        open={createTask.open}
+        openCount={openCount}
+        onClose={() => setCreateTask((c) => ({ ...c, open: false }))}
+        onCreate={createTaskNow}
       />
     </Ctx.Provider>
   );
@@ -455,7 +533,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
 // Outside the provider (the /dev test page) the store is empty and actions do nothing.
 const EMPTY: Store = {
-  assignedRows: [], openCreate: () => {}, setRowDue: () => {}, snoozeFollowUp: () => {}, editRow: () => {}, deleteRow: () => {},
+  assignedRows: [], openCreate: () => {}, openCreateTask: () => {}, task: () => undefined, ready: true, setRowDue: () => {}, snoozeFollowUp: () => {}, editRow: () => {}, deleteRow: () => {},
   items: baseItems, item: (id) => baseItems.find((i) => i.id === id), count: (_k, n) => n,
   openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {}, actionLog: [], logReport: () => {}, settings: defaultSettings, updateSettings: () => {}, resetDemo: () => {},
 };

@@ -9,7 +9,7 @@ import { Button, ButtonLink } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Checkbox } from "@/components/Checkbox";
 import { Chip } from "@/components/Chip";
-import { JiraMark } from "@/components/icons";
+import { JiraMark, RadarMark } from "@/components/icons";
 import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 import { ScrollArea } from "@/components/shell/ScrollArea";
@@ -20,7 +20,8 @@ import {
   type SearchStatus, type SearchTask, type Source,
 } from "@/data/mock-data";
 
-const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
+const SOURCE_ICON: Record<Source | "WorkRadar", React.ComponentType<{ size?: number }>> = {
+  WorkRadar: RadarMark,
   GitHub: GithubLogo, Slack: SlackLogo, Email: EnvelopeSimple, Jira: JiraMark,
 };
 
@@ -88,7 +89,7 @@ export function SearchView() {
   const tasks = useMemo(
     () => buildTasks(items).filter((t) =>
       (!personOn || t.people.includes("VN")) &&
-      sources.includes(t.src) &&
+      (t.src === "WorkRadar" || sources.includes(t.src)) &&
       (statuses.length === 0 || t.statuses.some((s) => statuses.includes(s)))),
     [items, personOn, sources, statuses],
   );
