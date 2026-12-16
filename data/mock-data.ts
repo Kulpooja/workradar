@@ -627,8 +627,25 @@ export const feedPage = {
   },
 };
 
+/** Team blocker and notification rules sent to the AI with every summary call. */
+export const teamRules = [
+  "Sign-off waiting more than 24 working hours is a blocker",
+  "Owner writing “need access” is a blocker",
+  "Handoff waiting more than 1 working day is a blocker",
+  "Manager set Urgent always ranks first",
+  "At most one nudge per person per item per day",
+];
+
 export const summaryStrip = {
   label: "SUMMARY",
+  loading: "Reading 4 tools…",
+  aiNote: "AI suggestion · you decide",
+  sourcesLabel: "Sources",
+  fallbackNote: "AI unavailable · showing counts",
+  retryLabel: "Retry AI summary",
+  regenerateLabel: "Regenerate",
+  checkThis: "Check this",
+  checkThisTitle: (titles: string) => `The AI is not sure about: ${titles}. Open it to check.`,
   count: (n: number) => `${n} blocked`,
   none: "Nothing is blocked right now",
   action: "View Blockers",
