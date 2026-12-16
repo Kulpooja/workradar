@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/Button";
 import { ScrollArea } from "@/components/shell/ScrollArea";
@@ -13,16 +14,25 @@ export function generateStaticParams() {
   return slugs.map((slug) => ({ slug }));
 }
 
-export default async function DesignedPage({ params }: { params: Promise<{ slug: string }> }) {
+// The page shell is static; only the part that reads the URL (params) sits inside Suspense.
+export default function DesignedPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <ScrollArea>
+      <Suspense fallback={<Card className="h-[260px]" aria-hidden />}>
+        <DesignedBody params={params} />
+      </Suspense>
+    </ScrollArea>
+  );
+}
+
+async function DesignedBody({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!slugs.includes(slug)) notFound();
   return (
-    <ScrollArea>
     <Card className="flex flex-col items-center gap-2 px-6 py-16 text-center">
       <h2 className="text-[18px] font-semibold">{designedPage.title}</h2>
       <p className="text-[14px] text-text-2">{designedPage.body}</p>
       <ButtonLink href="/" className="mt-4">{designedPage.back}</ButtonLink>
     </Card>
-    </ScrollArea>
   );
 }
