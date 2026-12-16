@@ -318,6 +318,7 @@ export const assignCopy = {
   none: "No one matches your search.",
   cancel: "Cancel",
   assign: "Assign",
+  pickTip: "Pick at least one person",
   pickLabel: (name: string) => `Pick ${name}`,
   workload: {
     free: (n: number, after: number) => `${n} open → ${after} · stays free`,
@@ -545,6 +546,8 @@ export const feedPage = {
     snoozed: "Nothing snoozed. Items you snooze will wait here until they are due again.",
     done: "Nothing marked done yet. Items you finish will show here.",
   },
+  emptyTitle: "Nothing here",
+  backToPriority: "Back to Priority",
   whyStuck: "Why stuck:",
   bulk: {
     hint: "Select cards to act on them",

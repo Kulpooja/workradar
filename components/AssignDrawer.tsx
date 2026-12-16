@@ -54,7 +54,7 @@ export function AssignDrawer({
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>{t.cancel}</Button>
-          <Button disabled={picks.length === 0} onClick={() => onConfirm(picks)}>{t.assign}</Button>
+          <Button disabled={picks.length === 0} title={picks.length === 0 ? t.pickTip : undefined} onClick={() => onConfirm(picks)}>{t.assign}</Button>
         </>
       }
     >

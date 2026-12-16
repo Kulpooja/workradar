@@ -53,16 +53,23 @@ body {
   font-size: 14px;
 }
 
-/* Every clickable item gets a visible focus ring. */
-:focus-visible {
+/* Focus ring: keyboard focus only (:focus-visible, never :focus). Mouse clicks show no ring. */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="menuitem"]:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
   outline: 2px solid var(--flame);
   outline-offset: 2px;
 }
-/* Mouse clicks never show a ring; only keyboard focus does. */
 a:focus:not(:focus-visible),
 button:focus:not(:focus-visible),
 [role="button"]:focus:not(:focus-visible),
-[role="tab"]:focus:not(:focus-visible) {
+[role="tab"]:focus:not(:focus-visible),
+[role="menuitem"]:focus:not(:focus-visible),
+[tabindex]:focus:not(:focus-visible) {
   outline: none;
 }
 

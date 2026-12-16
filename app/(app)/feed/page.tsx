@@ -117,9 +117,13 @@ export default function Feed() {
               ))}
             </div>
           ) : (
-            <p role="tabpanel" className="pt-8 text-center text-[14px] text-text-2">
-              {t.empty[tab as keyof typeof t.empty] ?? t.empty.default}
-            </p>
+            <div role="tabpanel" className="flex flex-col items-center gap-3 pt-12 text-center">
+              <h3 className="text-[16px] font-semibold">{t.emptyTitle}</h3>
+              <p className="max-w-[420px] text-[14px] text-text-2">{t.empty[tab as keyof typeof t.empty] ?? t.empty.default}</p>
+              {tab !== "priority" && (
+                <Button variant="secondary" onClick={() => { setTab("priority"); clear(); }}>{t.backToPriority}</Button>
+              )}
+            </div>
           )}
         </ScrollArea>
 
