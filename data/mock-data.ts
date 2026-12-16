@@ -588,9 +588,9 @@ export const notificationsCopy = {
   markAllDisabled: "Everything is read",
   sendDisabled: "Write a reply first",
 };
-export const designedPage = {
-  title: "Designed, not in this MVP.",
-  body: "See the hi-fi designs.",
+export const notFoundPage = {
+  title: "This page does not exist.",
+  body: "The link may be old, or the address may have a typo.",
   back: "Back to Dashboard",
 };
 

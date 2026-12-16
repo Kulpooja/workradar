@@ -420,12 +420,14 @@ export function WorkProvider({ children }: { children: ReactNode }) {
       change(ids, (id) => ({ ...live.current[id], status: "snoozed", when }), actionCopy.snoozeToast(when, ids.length), after,
         ids.map((id) => { const l = linkOf(id); return { key: `snooze-${id}-${++logSeq.current}`, segs: [logPage.snoozedText, l.seg, logPage.snoozedAfter(when)], ref: l.ref }; }));
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [change],
   );
 
   const unblock = useCallback(
     (ids: string[], message: string) => change(ids, (id) => ({ ...live.current[id], unblocked: true }), message, undefined,
       ids.map((id) => { const l = linkOf(id); return { key: `unblock-${id}-${++logSeq.current}`, segs: [logPage.unblockedText, l.seg], ref: l.ref }; })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [change],
   );
 
