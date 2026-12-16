@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { FeedCard } from "@/components/FeedCard";
-import { dashboardCopy as t } from "@/data/mock-data";
+import { dashboardCopy as t, feedTabHref } from "@/data/mock-data";
 import { inTab, useItemActions, useWork, type TabKey } from "@/lib/work-store";
 
 type Tab = (typeof t.tabs)[number]["key"];
@@ -42,7 +42,7 @@ export function PriorityFeed() {
             );
           })}
         </div>
-        <Link href="/feed" className="rounded-sm text-[14px] font-medium text-flame hover:text-flame-hover hover:underline">
+        <Link href={feedTabHref(tab)} className="rounded-sm text-[14px] font-medium text-flame hover:text-flame-hover hover:underline">
           {t.seeAll}
         </Link>
       </div>

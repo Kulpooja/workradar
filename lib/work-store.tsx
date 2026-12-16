@@ -14,10 +14,11 @@ import {
 
 export type Subtask = { title: string; done: boolean; added?: boolean };
 export type Status = "open" | "done" | "snoozed";
-export type WorkItem = FeedItem & { status: Status; baseChip: string };
+/** `blocked` is true while the item is Blocked and the manager has not unblocked it. */
+export type WorkItem = FeedItem & { status: Status; baseChip: string; blocked: boolean };
 export type TabKey = "priority" | "blocked" | "reviews" | "due" | "snoozed" | "done" | "assigned";
 
-type Override = { status?: Status; when?: string; assignees?: string[]; before?: { status?: Status; when?: string } };
+type Override = { status?: Status; when?: string; assignees?: string[]; unblocked?: boolean; before?: { status?: Status; when?: string } };
 type Overrides = Record<string, Override | undefined>;
 
 const isBlocked = (i: FeedItem) => i.chip.toLowerCase().startsWith("blocked");
@@ -26,29 +27,35 @@ const isDueToday = (i: FeedItem) => i.meta.some((m) => m.icon === "due" && m.val
 
 /** Which items belong to which tab. Open items only, except Snoozed, Done and Assigned. */
 const TAB_RULES: Record<TabKey, (i: WorkItem) => boolean> = {
-  priority: (i) => i.status === "open",
-  blocked: (i) => i.status === "open" && isBlocked({ chip: i.baseChip } as FeedItem),
+  priority: (i) => i.status === "open" && !isReview({ chip: i.baseChip } as FeedItem), // reviews have their own tab
+  blocked: (i) => i.status === "open" && i.blocked,
   reviews: (i) => i.status === "open" && isReview({ chip: i.baseChip } as FeedItem),
   due: (i) => i.status === "open" && isDueToday(i),
   snoozed: (i) => i.status === "snoozed",
   done: (i) => i.status === "done",
   assigned: (i) => i.status !== "done",
 };
+const COUNTED: TabKey[] = ["priority", "blocked", "reviews", "due"];
 export const inTab = (i: WorkItem, key: TabKey) => TAB_RULES[key](i);
 
-const baseItems: WorkItem[] = feed.map((f) => ({ ...f, status: "open", baseChip: f.chip }));
+const baseItems: WorkItem[] = feed.map((f) => ({ ...f, status: "open", baseChip: f.chip, blocked: isBlocked(f) }));
 
 function apply(f: FeedItem, o: Override | undefined): WorkItem {
   const status = o?.status ?? "open";
   const assignees = o?.assignees ?? f.assignees;
-  const chip = status === "done" ? actionCopy.doneChip : status === "snoozed" ? actionCopy.snoozedChip(o?.when ?? "") : f.chip;
-  return { ...f, chip, status, baseChip: f.chip, assignees, owner: assignees[0] ?? f.owner };
+  const blocked = isBlocked(f) && !o?.unblocked;
+  const chip = status === "done" ? actionCopy.doneChip
+    : status === "snoozed" ? actionCopy.snoozedChip(o?.when ?? "")
+    : isBlocked(f) && o?.unblocked ? actionCopy.unblockedChip
+    : f.chip;
+  return { ...f, chip, status, baseChip: f.chip, blocked, assignees, owner: assignees[0] ?? f.owner };
 }
 
 type Store = {
   items: WorkItem[];
   item: (id: string) => WorkItem | undefined;
-  /** Count for a tab: the mock number, adjusted by what the manager has changed. */
+  /** Count for a tab. Priority, Blocked, Reviews and Due Today are counted straight from the items.
+   *  Assigned, Snoozed and Done have history that is not in the mock feed, so they start from the mock number and follow the changes. */
   count: (key: TabKey, mockCount: number) => number;
   openCount: (personId: string) => number;
   markDone: (ids: string[], after?: () => void) => void;
@@ -63,6 +70,11 @@ type Store = {
   reopen: (ids: string[], quiet?: boolean) => void;
   snooze: (ids: string[], option: string, after?: () => void) => void;
   openAssign: (ids: string[], after?: () => void) => void;
+  /** Take items out of Blocked (for example after approving access). Undo puts them back. */
+  unblock: (ids: string[], message: string) => void;
+  /** Items the manager has nudged today (in memory). */
+  nudged: ReadonlySet<string>;
+  setNudged: (id: string, on: boolean) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -74,6 +86,11 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const [subs, setSubs] = useState<Record<string, Subtask[]>>({});
   const [confirm, setConfirm] = useState<{ ids: string[]; after?: () => void } | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
+  const [nudged, setNudgedSet] = useState<ReadonlySet<string>>(new Set());
+  const setNudged = useCallback(
+    (id: string, on: boolean) => setNudgedSet((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; }),
+    [],
+  );
   const router = useRouter();
   const path = usePathname();
   const afterAssign = useRef<(() => void) | undefined>(undefined);
@@ -83,8 +100,10 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const items = useMemo(() => feed.map((f) => apply(f, overrides[f.id])), [overrides]);
 
   const count = useCallback(
-    (key: TabKey, mockCount: number) =>
-      mockCount - baseItems.filter((i) => inTab(i, key)).length + items.filter((i) => inTab(i, key)).length,
+    (key: TabKey, mockCount: number) => {
+      const now = items.filter((i) => inTab(i, key)).length;
+      return COUNTED.includes(key) ? now : mockCount - baseItems.filter((i) => inTab(i, key)).length + now;
+    },
     [items],
   );
 
@@ -149,6 +168,11 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     [change],
   );
 
+  const unblock = useCallback(
+    (ids: string[], message: string) => change(ids, (id) => ({ ...live.current[id], unblocked: true }), message),
+    [change],
+  );
+
   const subtasks = useCallback(
     (id: string): Subtask[] => subs[id] ?? itemDetails[id]?.subtasks ?? [],
     [subs],
@@ -191,7 +215,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   };
 
   const store: Store = {
-    items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign,
+    items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged,
     item: (id) => items.find((i) => i.id === id),
   };
 
@@ -229,7 +253,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 // Outside the provider (the /dev test page) the store is empty and actions do nothing.
 const EMPTY: Store = {
   items: baseItems, item: (id) => baseItems.find((i) => i.id === id), count: (_k, n) => n,
-  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {},
+  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {},
 };
 export const useWork = () => useContext(Ctx) ?? EMPTY;
 

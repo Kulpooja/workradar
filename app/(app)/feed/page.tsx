@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowsDownUp, BellSlash, CheckCircle, Funnel, Stack, User, UserPlus } from "@phosphor-icons/react";
 import { Button } from "@/components/Button";
 import { Checkbox } from "@/components/Checkbox";
@@ -10,16 +11,27 @@ import { SnoozeButton } from "@/components/SnoozeMenu";
 import { useToast } from "@/components/Toast";
 import { inTab, useItemActions, useWork, type TabKey } from "@/lib/work-store";
 import { ScrollArea } from "@/components/shell/ScrollArea";
-import { feedPage as t } from "@/data/mock-data";
+import { feedPage as t, feedTabFromParam, feedTabHref } from "@/data/mock-data";
 
 const offClass = "!cursor-not-allowed !border-line-strong !bg-white !text-[#8A7F73] hover:!bg-white hover:!text-[#8A7F73]";
 const filterIcons = { source: Funnel, status: Stack, owner: User, sort: ArrowsDownUp };
 
+// useSearchParams needs a Suspense boundary so the page can still be prerendered.
 export default function Feed() {
+  return (
+    <Suspense fallback={null}>
+      <FeedBody />
+    </Suspense>
+  );
+}
+
+function FeedBody() {
   const toast = useToast();
+  const router = useRouter();
+  const tab = feedTabFromParam(useSearchParams().get("tab")); // the URL is the source of truth for the open tab
+  const setTab = (key: string) => router.replace(feedTabHref(key), { scroll: false });
   const work = useWork();
   const actions = useItemActions();
-  const [tab, setTab] = useState("priority");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const items = work.items.filter((i) => inTab(i, tab as TabKey));

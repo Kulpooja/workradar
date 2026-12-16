@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   ChartBar, ClockCounterClockwise, Eye, GearSix, ListChecks, Prohibit, SquaresFour, UserCheck,
 } from "@phosphor-icons/react";
@@ -9,7 +9,7 @@ import { brand, me, nav, settingsNav, type NavItem } from "@/data/mock-data";
 import { useWork, type TabKey } from "@/lib/work-store";
 
 // Badges that follow the shared store.
-const BADGE_TAB: Record<string, TabKey> = { "/reviews": "reviews", "/blocked": "blocked" };
+const BADGE_TAB: Record<string, TabKey> = { "/feed?tab=Reviews": "reviews", "/blocked": "blocked" };
 
 const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   dashboard: SquaresFour, todo: ListChecks, reviews: Eye, assigned: UserCheck,
@@ -46,7 +46,15 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 export function Sidebar() {
   const path = usePathname();
-  const isActive = (href: string) => (href === "/" ? path === "/" : path === href);
+  const current = (useSearchParams().get("tab") ?? "").toLowerCase();
+  // A link with ?tab= is active only on that tab; To Do is active on /feed for every other tab.
+  const isActive = (href: string) => {
+    const [p, q] = href.split("?");
+    if (p !== path) return false;
+    const want = new URLSearchParams(q).get("tab")?.toLowerCase();
+    if (want) return current === want;
+    return p === "/feed" ? current !== "reviews" : true;
+  };
 
   return (
     <aside className="flex h-full w-[248px] shrink-0 flex-col rounded-drawer bg-espresso px-4 py-5 text-white">

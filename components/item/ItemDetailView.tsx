@@ -30,7 +30,7 @@ const metaValue = (item: FeedItem, label: string) => item.meta.find((m) => m.lab
 
 export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
   const work = useWork();
-  const item: WorkItem = work.item(baseItem.id) ?? { ...baseItem, status: "open", baseChip: baseItem.chip };
+  const item: WorkItem = work.item(baseItem.id) ?? { ...baseItem, status: "open", baseChip: baseItem.chip, blocked: baseItem.chip.toLowerCase().startsWith("blocked") };
   const detail = itemDetails[item.id];
   const toast = useToast();
   const SourceIcon = SOURCE_ICON[item.src];
@@ -174,15 +174,15 @@ function AiSection({ item }: { item: WorkItem }) {
   const allSubtasksDone = item.status === "open" && subs.length > 0 && subs.every((t) => t.done);
   const [open, setOpen] = useState(false);
   const [nudgeOpen, setNudgeOpen] = useState(false);
-  const [nudged, setNudged] = useState(false);
+  const nudged = work.nudged.has(item.id);
   const [draft, setDraft] = useState(copy.nudgeDraft);
   const blocker = detail?.blocker;
   const stuck = !blocker && item.chip.toLowerCase().startsWith("blocked") ? item.why.stuck : undefined;
 
   const send = () => {
     setNudgeOpen(false);
-    setNudged(true);
-    toast(copy.nudgeToast, () => setNudged(false));
+    work.setNudged(item.id, true);
+    toast(copy.nudgeToast, () => work.setNudged(item.id, false));
   };
 
   return (

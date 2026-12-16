@@ -78,6 +78,31 @@ export const feed: FeedItem[] = [
     why: { reason: "No update for 3 working days. The release depends on it.", rule: "Stale after 3 working days", source: "Jira QA-19" },
   },
   {
+    id: "pr-488", src: "GitHub", ref: "PR #488", title: "Review: Webhook retry backoff", chip: "In review",
+    meta: [{ icon: "user", label: "Requested By", value: "Arjun Mehta" }, { icon: "due", label: "Due", value: "Today, 15 Dec 2026" }],
+    owner: "AM", assignees: ["AM"], progress: [2, 3], comments: 2,
+    why: { reason: "Arjun Mehta asked for your review. Due today.", rule: "Review waiting on you", source: "GitHub PR #488" },
+  },
+  {
+    id: "pr-491", src: "GitHub", ref: "PR #491", title: "Review: Mobile login A/B flag", chip: "In review",
+    meta: [{ icon: "user", label: "Requested By", value: "Rohan Joshi" }, { icon: "due", label: "Due", value: "Today, 15 Dec 2026" }],
+    owner: "RJ", assignees: ["RJ"], progress: [1, 2], comments: 1,
+    why: { reason: "Rohan Joshi asked for your review. Due today.", rule: "Review waiting on you", source: "GitHub PR #491" },
+  },
+  {
+    id: "pr-493", src: "GitHub", ref: "PR #493", title: "Review: Admin dashboard empty states", chip: "In review",
+    meta: [{ icon: "user", label: "Requested By", value: "Ishita Roy" }, { icon: "due", label: "Due", value: "Today, 15 Dec 2026" }],
+    owner: "IR", assignees: ["IR"], progress: [3, 4], comments: 3,
+    why: { reason: "Ishita Roy asked for your review. Due today.", rule: "Review waiting on you", source: "GitHub PR #493" },
+  },
+  {
+    id: "mob-login-v2", src: "Jira", ref: "MOB-231", title: "Mobile login v2", chip: "Blocked 1 day",
+    meta: [{ icon: "wait", label: "Waiting On", value: "Meghna Bose · final designs" }, { icon: "stage", label: "Stage", value: "In progress" }],
+    owner: "NR", assignees: ["NR"], progress: [1, 4], comments: 1,
+    why: { reason: "Waiting 1 day on Meghna Bose’s final designs. Blocks 1 task.", rule: "Handoff waiting more than 1 working day", source: "Jira MOB-231",
+            stuck: "Meghna Bose said the handoff is planned for 16 Dec (Slack #design)." },
+  },
+  {
     id: "mail-vendor", src: "Email", ref: "Email", title: "Approve vendor contract renewal", chip: "Waiting",
     meta: [{ icon: "user", label: "Requested By", value: "Priya Iyer · Email" }, { icon: "due", label: "Due", value: "18 Dec 2026" }],
     owner: "AS", assignees: ["AS"], progress: [0, 1], comments: 1,
@@ -358,6 +383,7 @@ export const subtaskCopy = {
 };
 export const actionCopy = {
   doneChip: "Done",
+  unblockedChip: "Unblocked",
   snoozedChip: (when: string) => `Snoozed · ${when}`,
   doneToast: (n: number) => (n === 1 ? "Marked done" : `${n} items marked done`),
   snoozeToast: (when: string, n: number) => (n === 1 ? `Snoozed until ${when}` : `${n} items snoozed until ${when}`),
@@ -424,7 +450,7 @@ export const nav: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/", label: "Dashboard", icon: "dashboard" },
       { href: "/feed", label: "To Do", icon: "todo" },
-      { href: "/reviews", label: "Reviews", icon: "reviews", count: 4, badge: { bg: "#FFE3D6", fg: "#8A2A00" } },
+      { href: "/feed?tab=Reviews", label: "Reviews", icon: "reviews", count: 4, badge: { bg: "#FFE3D6", fg: "#8A2A00" } },
       { href: "/assigned", label: "Assigned", icon: "assigned" },
       { href: "/blocked", label: "Blocked", icon: "blocked", count: 3, badge: { bg: "#FFE5E3", fg: "#A1170F" } },
     ],
@@ -445,6 +471,7 @@ export const pageMeta: Record<string, { title: string; action?: string; plus?: b
   "/feed": { title: "To Do", action: "Create Task", plus: true },
   "/item": { title: "Item Details", action: "Mark Done" },
   "/search": { title: "Search", action: "Create Task", plus: true },
+  "/blocked": { title: "Blocked", action: "Create Task", plus: true },
 };
 export const topBar = {
   searchPlaceholder: "Search tasks, reviews, people, logs",
@@ -467,11 +494,16 @@ export type Kpi = {
 };
 export const kpis: Kpi[] = [
   { id: "needs-action", label: "Needs Action", value: 7, sub: "−2 vs yesterday", trend: "down", tone: "good", dot: "#FFB894", spark: [3, 4, 4, 5, 4, 5, 4, 3, 3, 2], href: "/feed" },
-  { id: "reviews", label: "Reviews", value: 4, sub: "2 due today", trend: "up", tone: "bad", dot: "#B9A3FF", spark: [2, 1, 2, 3, 2, 2, 3, 2, 3, 4], href: "/reviews" },
-  { id: "blocked", label: "Blocked", value: 3, sub: "Longest 2d", trend: "down", tone: "good", dot: "#FF9E97", spark: [5, 5, 4, 4, 5, 3, 4, 3, 4, 3], href: "/blocked" },
-  { id: "due-today", label: "Due Today", value: 5, sub: "1 at risk", trend: "flat", tone: "flat", dot: "#FFD66B", spark: [2, 3, 2, 4, 3, 3, 2, 4, 3, 4], href: "/feed" },
+  { id: "reviews", label: "Reviews", value: 4, sub: "", trend: "up", tone: "bad", dot: "#B9A3FF", spark: [2, 1, 2, 3, 2, 2, 3, 2, 3, 4], href: "/feed?tab=Reviews" },
+  { id: "blocked", label: "Blocked", value: 3, sub: "", trend: "down", tone: "good", dot: "#FF9E97", spark: [5, 5, 4, 4, 5, 3, 4, 3, 4, 3], href: "/blocked" },
+  { id: "due-today", label: "Due Today", value: 5, sub: "1 at risk", trend: "flat", tone: "flat", dot: "#FFD66B", spark: [2, 3, 2, 4, 3, 3, 2, 4, 3, 4], href: "/feed?tab=Due%20Today" },
   { id: "assigned", label: "Assigned", value: 28, sub: "3 not started", trend: "up", tone: "good", dot: "#8EDDB0", spark: [3, 3, 4, 4, 4, 5, 4, 5, 5, 5], href: "/assigned" },
 ];
+/** Sub-lines the Dashboard works out from the shared store. */
+export const kpiSub = {
+  reviews: (dueToday: number) => `${dueToday} due today`,
+  blocked: (days: number) => (days > 0 ? `Longest ${days}d` : "Nothing blocked"),
+};
 export const trendColors = { good: "#2E9E5B", bad: "#D9362B", flat: "#8A7F73" };
 
 export const stages = [
@@ -594,9 +626,76 @@ export const feedPage = {
 
 export const summaryStrip = {
   label: "SUMMARY",
-  count: "3 blocked",
-  who: "Vikram Nair",
-  rest: "waiting 2d on Kavya Menon’s sign-off · clears 3 tasks",
+  count: (n: number) => `${n} blocked`,
+  none: "Nothing is blocked right now",
   action: "View Blockers",
   href: "/blocked",
+};
+
+/** Where a Dashboard or sidebar tab opens. Priority is /feed; Assigned has its own page. */
+export const feedTabHref = (key: string) => {
+  if (key === "priority") return "/feed";
+  if (key === "assigned") return "/assigned";
+  const label = feedPage.tabs.find((t) => t.key === key)?.label ?? key;
+  return `/feed?tab=${encodeURIComponent(label)}`;
+};
+/** Read a ?tab= value (a label such as "Due Today", or a key) as a To Do tab key. */
+export const feedTabFromParam = (param: string | null) => {
+  const p = (param ?? "").toLowerCase();
+  return feedPage.tabs.find((t) => t.key === p || t.label.toLowerCase() === p)?.key ?? "priority";
+};
+
+
+// ---------- Blocked page ----------
+/** Extra facts for each blocked feed item. `waitingOn` is a person id; "AS" means the item waits on you. */
+export const blockedInfo: Record<string, { blocking: number; reason: string; waitingOn: string; summary: string; nudgeDraft?: string }> = {
+  "pr-482": {
+    blocking: 3, reason: "Spec sign-off pending", waitingOn: "KM",
+    summary: "waiting 2d on Kavya Menon’s sign-off · clears 3 tasks",
+    nudgeDraft: "Hi Kavya, the API rate-limit fix is waiting on your spec sign-off for 2 days. It blocks 3 tasks. Can you sign off today?",
+  },
+  "ops-88": { blocking: 1, reason: "Infra access request", waitingOn: "AS", summary: "waiting 1d on your access approval · clears 1 task" },
+  "mob-login-v2": {
+    blocking: 1, reason: "Final designs not handed off", waitingOn: "MB",
+    summary: "waiting 1d on Meghna Bose’s final designs · clears 1 task",
+    nudgeDraft: "Hi Meghna, Nandini is waiting on the final mobile login designs. When can you hand them off?",
+  },
+};
+export const blockedPage = {
+  title: "Blocked",
+  subtitle: "Who is stuck, on whom, and why · synced 6 min ago",
+  tabsLabel: "Blocked",
+  tabs: [
+    { key: "all", label: "All" },
+    { key: "people", label: "Waiting on People" },
+    { key: "you", label: "Waiting on You" },
+  ],
+  ownerLine: (owner: string, blocking: number, reason: string) =>
+    `Owner ${owner} · Blocking ${blocking} ${blocking === 1 ? "task" : "tasks"} · ${reason}`,
+  whyStuck: "Why stuck:",
+  waitingOn: "Waiting on",
+  you: "(you)",
+  nudge: "Nudge",
+  nudgedChip: "Nudged",
+  openItem: "Open Item",
+  approve: "Approve Access",
+  approveToast: (name: string) => `Access approved. ${name} was notified.`,
+  bookSlot: "Book 15-Min Slot",
+  bookToast: (title: string) => `Book 15-Min Slot is designed, not in this MVP (${title})`,
+  modalTitle: (name: string) => `Nudge ${name}`,
+  modalHint: "Edit the message before sending. Nothing is sent until you press Send in Slack.",
+  draftLabel: "Message",
+  via: "Sends in Slack",
+  send: "Send in Slack",
+  cancel: "Cancel",
+  nudgeToast: (name: string) => `Nudge sent to ${name} in Slack`,
+  alreadyNudged: "Already nudged today. Next nudge allowed tomorrow.",
+  aiNote: "AI suggestion · you decide",
+  emptyTitle: "No blocked items",
+  empty: {
+    all: "Nothing is blocked right now. Nice work.",
+    people: "No one is waiting on a teammate right now.",
+    you: "Nothing is waiting on you right now.",
+  },
+  backToAll: "Back to All",
 };

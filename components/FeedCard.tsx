@@ -14,7 +14,7 @@ import { JiraMark, Sparkle } from "./icons";
 import { SnoozeOptions } from "./SnoozeMenu";
 import { actionCopy, feedPage, ui, type FeedItem, type Source } from "@/data/mock-data";
 
-const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
+export const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
   GitHub: GithubLogo,
   Slack: SlackLogo,
   Email: EnvelopeSimple,
