@@ -14,19 +14,23 @@ const team = Object.values(people).filter((p) => p.id !== me.id);
 /** Right drawer to pick who gets the task(s). Nothing is pre-selected: the manager picks; the first pick is the Owner. */
 export function AssignDrawer({
   open,
+  create,
   targets,
   openCount,
   onClose,
   onConfirm,
 }: {
   open: boolean;
+  /** Create mode: a new task, so there is a title field and no existing target. */
+  create?: boolean;
   targets: FeedItem[];
   openCount: (personId: string) => number;
   onClose: () => void;
-  onConfirm: (picks: string[]) => void;
+  onConfirm: (picks: string[], title: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [picks, setPicks] = useState<string[]>([]);
+  const [title, setTitle] = useState("");
   const single = targets.length === 1 ? targets[0] : undefined;
   const suggestion = single ? assignSuggestions[single.id] : undefined;
 
@@ -38,7 +42,7 @@ export function AssignDrawer({
 
   const workload = (id: string) => {
     const n = openCount(id);
-    const add = targets.filter((i) => !i.assignees.includes(id)).length;
+    const add = create ? 1 : targets.filter((i) => !i.assignees.includes(id)).length;
     if (add === 0) return { text: t.workload.already(n), color: t.workload.colors.free };
     const after = n + add;
     if (after >= t.workload.overFrom) return { text: t.workload.over(n, after), color: t.workload.colors.over };
@@ -54,10 +58,23 @@ export function AssignDrawer({
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>{t.cancel}</Button>
-          <Button disabled={picks.length === 0} title={picks.length === 0 ? t.pickTip : undefined} onClick={() => onConfirm(picks)}>{t.assign}</Button>
+          <Button disabled={picks.length === 0 || (create && !title.trim())} title={picks.length === 0 ? t.pickTip : undefined} onClick={() => onConfirm(picks, title.trim())}>{t.assign}</Button>
         </>
       }
     >
+      {create && (
+        <div className="mb-4">
+          <label htmlFor="assign-new-title" className="block text-[13px] font-medium">{t.titleLabel}</label>
+          <input
+            id="assign-new-title"
+            data-autofocus
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={t.titlePlaceholder}
+            className="mt-1 h-10 w-full rounded-control border border-line-strong bg-white px-3 text-[14px] outline-none placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame"
+          />
+        </div>
+      )}
       {single && <p className="mb-3 truncate text-[14px] font-medium">{single.title}</p>}
 
       {suggestion && (

@@ -334,6 +334,8 @@ export const assignCopy = {
   titleMany: (n: number) => `Assign ${n} Tasks`,
   searchLabel: "Search people",
   searchPlaceholder: "Search people",
+  titleLabel: "Task title",
+  titlePlaceholder: "What needs doing?",
   hint: "First pick is the Owner ★",
   owner: "Owner",
   ownerTip: "Owner",
@@ -472,6 +474,7 @@ export const pageMeta: Record<string, { title: string; action?: string; plus?: b
   "/item": { title: "Item Details", action: "Mark Done" },
   "/search": { title: "Search", action: "Create Task", plus: true },
   "/blocked": { title: "Blocked", action: "Create Task", plus: true },
+  "/assigned": { title: "Assigned", action: "Assign Task", plus: true },
 };
 export const topBar = {
   searchPlaceholder: "Search tasks, reviews, people, logs",
@@ -697,5 +700,97 @@ export const blockedPage = {
     people: "No one is waiting on a teammate right now.",
     you: "Nothing is waiting on you right now.",
   },
+  backToAll: "Back to All",
+};
+
+
+// ---------- Assigned page ----------
+export type AssignedStage = "not-started" | "in-progress" | "in-review" | "blocked" | "done";
+export type AssignedRow = {
+  id: string;
+  feedId?: string;        // set when the row is the same work as a feed item (shared store)
+  src: Source | "WorkRadar";
+  title: string;
+  owner: string;          // person id
+  assigned: string;       // "11 Dec"
+  due: string;            // "17 Dec" or "Today"
+  stage: AssignedStage;
+  chip: string;           // sentence case
+  progress: [number, number];
+  update: string;
+  mine?: boolean;         // created in WorkRadar: can be edited and deleted
+};
+export const assignedRows: AssignedRow[] = [
+  { id: "pr-482", feedId: "pr-482", src: "GitHub", title: "API rate-limit fix", owner: "VN", assigned: "11 Dec", due: "17 Dec", stage: "blocked", chip: "Blocked 2 days", progress: [1, 4], update: "Commit 2h ago" },
+  { id: "mob-214", feedId: "mob-214", src: "Jira", title: "App crash on Android 14", owner: "NR", assigned: "12 Dec", due: "Today", stage: "in-progress", chip: "In progress", progress: [3, 5], update: "Started 09:15" },
+  { id: "as-webhook", src: "Jira", title: "Webhook retries", owner: "AM", assigned: "14 Dec", due: "16 Dec", stage: "in-progress", chip: "In progress", progress: [2, 3], update: "Comment 1h ago" },
+  { id: "qa-19", feedId: "qa-19", src: "Jira", title: "Load-test before release", owner: "ZS", assigned: "14 Dec", due: "16 Dec", stage: "not-started", chip: "Not started", progress: [0, 2], update: "No update in 1d" },
+  { id: "as-ab-test", src: "Jira", title: "Mobile login A/B test", owner: "RJ", assigned: "14 Dec", due: "18 Dec", stage: "in-progress", chip: "In progress", progress: [1, 4], update: "Updated 3h ago" },
+  { id: "as-retry-after", src: "GitHub", title: "Retry-After headers for API errors", owner: "VN", assigned: "13 Dec", due: "16 Dec", stage: "in-review", chip: "In review", progress: [3, 3], update: "PR opened 09:48" },
+  { id: "as-release-notes", src: "Jira", title: "Release notes 4.2", owner: "RV", assigned: "14 Dec", due: "15 Dec", stage: "done", chip: "Done", progress: [2, 2], update: "Done 08:40" },
+  { id: "as-illustrations", src: "Jira", title: "Error-state illustrations", owner: "MB", assigned: "12 Dec", due: "17 Dec", stage: "not-started", chip: "Not started", progress: [0, 3], update: "No update in 3d" },
+  { id: "as-interview-loop", src: "WorkRadar", title: "Prepare Q1 interview loop", owner: "RV", assigned: "15 Dec", due: "19 Dec", stage: "not-started", chip: "Not started", progress: [0, 2], update: "Created today", mine: true },
+];
+
+export const assignedPage = {
+  title: "Assigned",
+  subtitle: "Work you handed out · track progress, nudge when it goes quiet",
+  tabsLabel: "Assigned",
+  tabs: [
+    { key: "all", label: "All" },
+    { key: "not-started", label: "Not Started" },
+    { key: "in-progress", label: "In Progress" },
+    { key: "in-review", label: "In Review" },
+    { key: "blocked", label: "Blocked" },
+    { key: "done", label: "Done" },
+  ] as { key: "all" | AssignedStage; label: string }[],
+  columns: ["Task", "Owner", "Assigned", "Due", "Stage", "Progress", "Last Update", "Actions"],
+  tableLabel: "Assigned tasks",
+  today: "Today",
+  noDue: "Not set",
+  // Copy for rows that finish or snooze elsewhere (feed, Item Details).
+  doneUpdate: "Done just now",
+  newRow: { assigned: "15 Dec", update: "Created today" },
+  nudge: "Nudge",
+  nudgeDone: "Nothing to nudge. This task is done.",
+  nudgedChip: "Nudged",
+  nudgeToast: (name: string) => `Nudge sent to ${name} in Slack`,
+  alreadyNudged: "Already nudged today",
+  more: "More actions",
+  menu: {
+    reassign: "Reassign",
+    changeDue: "Change Due Date",
+    snoozeFollowUp: "Snooze Follow-up",
+    comment: "Comment",
+    edit: "Edit Task",
+    delete: "Delete Task",
+  },
+  followUpSnoozed: (when: string) => `Follow-up snoozed · ${when}`,
+  followUpToast: (when: string) => `Follow-up snoozed until ${when}`,
+  followUpLabel: "Snooze follow-up until",
+  dueLabel: "New due date",
+  dueSave: "Save",
+  dueCancel: "Cancel",
+  dueToast: (title: string, due: string) => `Due date for “${title}” is now ${due}`,
+  commentToast: (title: string) => `Comments are designed, not in this MVP (${title})`,
+  editTitle: "Edit Task",
+  editLabel: "Task title",
+  editSave: "Save",
+  editToast: "Task updated",
+  deleteTitle: "Delete this task?",
+  deleteBody: (title: string) => `“${title}” will be removed from Assigned. You can undo right after.`,
+  deleteCancel: "Cancel",
+  deleteConfirm: "Delete Task",
+  deleteToast: "Task deleted",
+  createToast: (title: string, name: string) => `“${title}” assigned to ${name}`,
+  emptyTitle: "No tasks here",
+  empty: {
+    all: "You have not handed out any work yet. Use Assign Task to start.",
+    "not-started": "Everything you assigned has started.",
+    "in-progress": "Nothing is in progress right now.",
+    "in-review": "Nothing is waiting for review right now.",
+    blocked: "Nothing you assigned is blocked.",
+    done: "Nothing is done yet.",
+  } as Record<string, string>,
   backToAll: "Back to All",
 };

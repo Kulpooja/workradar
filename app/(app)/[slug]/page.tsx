@@ -8,7 +8,7 @@ import { designedPage, nav, settingsNav } from "@/data/mock-data";
 // Sidebar links that are designed but not built all land here.
 const slugs = [...nav.flatMap((g) => g.items), settingsNav]
   .map((i) => i.href.slice(1).split("?")[0])
-  .filter((s) => s && s !== "feed" && s !== "blocked"); // /feed and /blocked are real pages
+  .filter((s) => s && s !== "feed" && s !== "blocked" && s !== "assigned"); // /feed and /blocked are real pages
 
 export function generateStaticParams() {
   return slugs.map((slug) => ({ slug }));

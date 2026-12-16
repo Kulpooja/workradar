@@ -25,3 +25,14 @@ export function JiraMark({ size = 18, className }: P) {
     </svg>
   );
 }
+
+/** The WorkRadar mark, used as the source tile for tasks created in WorkRadar. */
+export function RadarMark({ size = 18, className }: P) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className={className} aria-hidden>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 12l6-6" />
+    </svg>
+  );
+}

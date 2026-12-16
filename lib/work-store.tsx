@@ -8,8 +8,8 @@ import { Modal } from "@/components/Modal";
 import { AssignDrawer } from "@/components/AssignDrawer";
 import { useToast } from "@/components/Toast";
 import {
-  actionCopy, assignCopy, doneBanner, feed, feedPage, itemDetails, people, snoozeWhen, subtaskCopy,
-  type FeedItem,
+  actionCopy, assignCopy, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, people, snoozeWhen, subtaskCopy,
+  type AssignedRow, type FeedItem,
 } from "@/data/mock-data";
 
 export type Subtask = { title: string; done: boolean; added?: boolean };
@@ -17,6 +17,12 @@ export type Status = "open" | "done" | "snoozed";
 /** `blocked` is true while the item is Blocked and the manager has not unblocked it. */
 export type WorkItem = FeedItem & { status: Status; baseChip: string; blocked: boolean };
 export type TabKey = "priority" | "blocked" | "reviews" | "due" | "snoozed" | "done" | "assigned";
+
+/** Changes the manager makes on the Assigned page (owner, due date, follow-up snooze, title, delete). */
+type RowOv = { owner?: string; due?: string; followUp?: string; title?: string; deleted?: boolean };
+/** An Assigned row with the shared store applied (done, snoozed, unblocked, reassigned). */
+export type AssignedRowView = AssignedRow & { followUp?: string; href?: string };
+const feedIds = new Set(feed.map((f) => f.id));
 
 type Override = { status?: Status; when?: string; assignees?: string[]; unblocked?: boolean; before?: { status?: Status; when?: string } };
 type Overrides = Record<string, Override | undefined>;
@@ -72,6 +78,14 @@ type Store = {
   openAssign: (ids: string[], after?: () => void) => void;
   /** Take items out of Blocked (for example after approving access). Undo puts them back. */
   unblock: (ids: string[], message: string) => void;
+  /** Assigned page rows, live. */
+  assignedRows: AssignedRowView[];
+  /** Open the Assign drawer to create a new WorkRadar task. */
+  openCreate: () => void;
+  setRowDue: (id: string, due: string) => void;
+  snoozeFollowUp: (id: string, option: string) => void;
+  editRow: (id: string, title: string) => void;
+  deleteRow: (id: string) => void;
   /** Items the manager has nudged today (in memory). */
   nudged: ReadonlySet<string>;
   setNudged: (id: string, on: boolean) => void;
@@ -82,7 +96,10 @@ const Ctx = createContext<Store | null>(null);
 export function WorkProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [overrides, setOverrides] = useState<Overrides>({});
-  const [assign, setAssign] = useState<{ ids: string[]; open: boolean; seq: number }>({ ids: [], open: false, seq: 0 });
+  const [assign, setAssign] = useState<{ ids: string[]; open: boolean; seq: number; create?: boolean }>({ ids: [], open: false, seq: 0 });
+  const [rowOv, setRowOv] = useState<Record<string, RowOv | undefined>>({});
+  const [created, setCreated] = useState<AssignedRow[]>([]);
+  const newId = useRef(0);
   const [subs, setSubs] = useState<Record<string, Subtask[]>>({});
   const [confirm, setConfirm] = useState<{ ids: string[]; after?: () => void } | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
@@ -96,8 +113,27 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const afterAssign = useRef<(() => void) | undefined>(undefined);
   const live = useRef(overrides);
   useEffect(() => { live.current = overrides; }, [overrides]);
+  const liveRows = useRef(rowOv);
+  useEffect(() => { liveRows.current = rowOv; }, [rowOv]);
 
   const items = useMemo(() => feed.map((f) => apply(f, overrides[f.id])), [overrides]);
+
+  const rows = useMemo<AssignedRowView[]>(
+    () =>
+      [...created, ...assignedRows]
+        .filter((r) => !rowOv[r.id]?.deleted)
+        .map((r) => {
+          const ov = rowOv[r.id];
+          const it = r.feedId ? items.find((i) => i.id === r.feedId) : undefined;
+          const v: AssignedRowView = { ...r, owner: ov?.owner ?? it?.owner ?? r.owner, title: ov?.title ?? r.title, due: ov?.due ?? r.due, followUp: ov?.followUp };
+          if (r.feedId) v.href = `/item/${r.feedId}`;
+          if (it?.status === "done" && r.stage !== "done") Object.assign(v, { stage: "done", chip: actionCopy.doneChip, update: assignedPage.doneUpdate });
+          else if (it?.status === "snoozed") v.chip = it.chip;
+          else if (it && r.stage === "blocked" && !it.blocked) Object.assign(v, { stage: "in-progress", chip: actionCopy.unblockedChip });
+          return v;
+        }),
+    [created, rowOv, items],
+  );
 
   const count = useCallback(
     (key: TabKey, mockCount: number) => {
@@ -116,9 +152,18 @@ export function WorkProvider({ children }: { children: ReactNode }) {
         if (now && !was) n += 1;
         if (was && !now) n -= 1;
       }
+      // Assigned rows that are not feed items change the owner's load too.
+      for (const r of [...created, ...assignedRows]) {
+        if (r.feedId) continue;
+        const base = created.includes(r) ? undefined : r.owner;
+        const ov = rowOv[r.id];
+        const now = ov?.deleted ? undefined : ov?.owner ?? r.owner;
+        if (base === personId && now !== personId) n -= 1;
+        if (now === personId && base !== personId) n += 1;
+      }
       return n;
     },
-    [overrides],
+    [overrides, created, rowOv],
   );
 
   /** Change some items, and give Undo the exact previous state of those same items. */
@@ -195,13 +240,57 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setHighlight(null), 1800);
   };
 
-  const openAssign = useCallback((ids: string[], after?: () => void) => {
-    afterAssign.current = after;
-    setAssign((a) => ({ ids, open: true, seq: a.seq + 1 }));
+  /** Change one Assigned row. Undo puts the row back exactly. */
+  const patchRow = useCallback(
+    (id: string, patch: RowOv, message: string) => {
+      const prev = liveRows.current[id];
+      setRowOv((o) => ({ ...o, [id]: { ...o[id], ...patch } }));
+      toast(message, () => setRowOv((o) => ({ ...o, [id]: prev })));
+    },
+    [toast],
+  );
+  const setRowDue = useCallback(
+    (id: string, due: string) => {
+      const title = rows.find((r) => r.id === id)?.title ?? "";
+      patchRow(id, { due }, assignedPage.dueToast(title, due));
+    },
+    [patchRow, rows],
+  );
+  const snoozeFollowUp = useCallback(
+    (id: string, option: string) => { const when = snoozeWhen(option); patchRow(id, { followUp: when }, assignedPage.followUpToast(when)); },
+    [patchRow],
+  );
+  const editRow = useCallback((id: string, title: string) => patchRow(id, { title }, assignedPage.editToast), [patchRow]);
+  const deleteRow = useCallback((id: string) => patchRow(id, { deleted: true }, assignedPage.deleteToast), [patchRow]);
+
+  const openCreate = useCallback(() => {
+    afterAssign.current = undefined;
+    setAssign((a) => ({ ids: [], open: true, seq: a.seq + 1, create: true }));
   }, []);
 
-  const confirmAssign = (picks: string[]) => {
+  const openAssign = useCallback((ids: string[], after?: () => void) => {
+    afterAssign.current = after;
+    setAssign((a) => ({ ids, open: true, seq: a.seq + 1, create: false }));
+  }, []);
+
+  const confirmAssign = (picks: string[], title: string) => {
     const names = picks.map((id) => people[id].name);
+    if (assign.create) {
+      const id = `new-${++newId.current}`;
+      const row: AssignedRow = {
+        id, src: "WorkRadar", title, owner: picks[0], assigned: assignedPage.newRow.assigned, due: assignedPage.noDue,
+        stage: "not-started", chip: "Not started", progress: [0, 0], update: assignedPage.newRow.update, mine: true,
+      };
+      setAssign((a) => ({ ...a, open: false }));
+      setCreated((c) => [row, ...c]);
+      toast(assignedPage.createToast(title, names[0]), () => setCreated((c) => c.filter((r) => r.id !== id)));
+      return;
+    }
+    if (assign.ids.every((id) => !feedIds.has(id))) {
+      setAssign((a) => ({ ...a, open: false }));
+      assign.ids.forEach((id) => patchRow(id, { owner: picks[0] }, assignCopy.toast(names)));
+      return;
+    }
     const message = assign.ids.length === 1 ? assignCopy.toast(names) : assignCopy.toastMany(assign.ids.length, names);
     setAssign((a) => ({ ...a, open: false }));
     change(assign.ids, (id) => ({ ...live.current[id], assignees: picks }), message, afterAssign.current);
@@ -215,6 +304,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   };
 
   const store: Store = {
+    assignedRows: rows, openCreate, setRowDue, snoozeFollowUp, editRow, deleteRow,
     items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged,
     item: (id) => items.find((i) => i.id === id),
   };
@@ -241,7 +331,12 @@ export function WorkProvider({ children }: { children: ReactNode }) {
       <AssignDrawer
         key={assign.seq}
         open={assign.open}
-        targets={items.filter((i) => assign.ids.includes(i.id))}
+        create={assign.create}
+        targets={[
+          ...items.filter((i) => assign.ids.includes(i.id)),
+          // Rows that are not feed items still need a target for the drawer (title and current owner).
+          ...rows.filter((r) => !feedIds.has(r.id) && assign.ids.includes(r.id)).map((r) => ({ id: r.id, title: r.title, assignees: [r.owner] }) as unknown as FeedItem),
+        ]}
         openCount={openCount}
         onClose={() => setAssign((a) => ({ ...a, open: false }))}
         onConfirm={confirmAssign}
@@ -252,6 +347,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
 // Outside the provider (the /dev test page) the store is empty and actions do nothing.
 const EMPTY: Store = {
+  assignedRows: [], openCreate: () => {}, setRowDue: () => {}, snoozeFollowUp: () => {}, editRow: () => {}, deleteRow: () => {},
   items: baseItems, item: (id) => baseItems.find((i) => i.id === id), count: (_k, n) => n,
   openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {},
 };

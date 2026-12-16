@@ -76,7 +76,8 @@ export function TopBar() {
             variant={itemId && openItem?.status === "done" ? "secondary" : "primary"}
             className="gap-1.5"
             onClick={() => {
-              if (!itemId) toast(meta.toast ?? dashboardCopy.createTaskToast);
+              if (path === "/assigned") work.openCreate();
+              else if (!itemId) toast(meta.toast ?? dashboardCopy.createTaskToast);
               else if (openItem?.status === "done") work.reopen([itemId]);
               else work.requestDone([itemId]);
             }}
