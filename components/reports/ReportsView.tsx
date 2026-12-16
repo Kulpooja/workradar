@@ -38,9 +38,10 @@ export function ReportsView() {
     setConfirm(false);
     setSent(true);
     setInPast(true);
+    work.logReport(true);
     toast(t.sentToast, unsend);
   };
-  const unsend = () => { setSent(false); setInPast(false); };
+  const unsend = () => { setSent(false); setInPast(false); work.logReport(false); };
   const startNew = () => {
     setSent(false);
     setDraft(AI_DRAFT);

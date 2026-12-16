@@ -476,6 +476,7 @@ export const pageMeta: Record<string, { title: string; action?: string; plus?: b
   "/blocked": { title: "Blocked", action: "Create Task", plus: true },
   "/assigned": { title: "Assigned", action: "Assign Task", plus: true },
   "/reports": { title: "Reports" },
+  "/logs": { title: "Logs" },
 };
 export const topBar = {
   searchPlaceholder: "Search tasks, reviews, people, logs",
@@ -863,4 +864,69 @@ export const reportsPage = {
   sentButton: "Sent",
   newDraft: "Start New Draft",
   newDraftToast: "New draft started from the AI version",
+};
+
+// ---------- Logs ----------
+/** A log sentence is plain text and item links. A link is { id, label } and opens /item/<id>. */
+export type LogSeg = string | { id: string; label: string };
+export type LogDay = "today" | "yesterday" | "dec13";
+export type LogSource = Source | "WorkRadar";
+export type LogEvent = { id: string; day: LogDay; time: string; who: string; src: LogSource; segs: LogSeg[]; ref: string; note?: string };
+
+const REF_RE = /(PR #\d+|[A-Z]{2,4}-\d+|#[a-z-]+)/g;
+/** Turn a sentence into segments. Refs that match a feed item become links; the first ref found is returned for the right-hand column. */
+export function linkRefs(text: string): { segs: LogSeg[]; ref: string } {
+  const byRef = new Map(feed.filter((f) => f.ref !== "Email").map((f) => [f.ref, f]));
+  let ref = "";
+  const segs: LogSeg[] = [];
+  text.split(REF_RE).forEach((part, i) => {
+    if (i % 2 === 0) { if (part) segs.push(part); return; }
+    ref ||= part;
+    const hit = byRef.get(part);
+    segs.push(hit ? { id: hit.id, label: part } : part);
+  });
+  return { segs, ref: ref || "Email" };
+}
+
+const mk = (id: string, day: LogDay, time: string, who: string, src: Source, text: string): LogEvent => ({ id, day, time, who, src, ...linkRefs(text) });
+
+export const logEvents: LogEvent[] = [
+  ...activity.map((a, i) => mk(`t${i}`, "today", a.time, a.who, a.src, a.text)),
+  mk("y1", "yesterday", "17:40", "KM", "Slack", "asked for load-test numbers before signing off on PR #482 in #api-team"),
+  mk("y2", "yesterday", "15:05", "ZS", "Jira", "opened infra access request OPS-91 for OPS-88"),
+  mk("y3", "yesterday", "14:20", "MB", "Jira", "linked MOB-231 to the design handoff"),
+  mk("y4", "yesterday", "11:48", "RV", "Jira", "marked Release notes 4.2 as Done"),
+  mk("y5", "yesterday", "11:30", "VN", "GitHub", "requested sign-off from Kavya Menon on PR #482"),
+  mk("d1", "dec13", "16:30", "AM", "GitHub", "opened PR #479 · Webhook retries"),
+  mk("d2", "dec13", "11:10", "NR", "Jira", "created MOB-214 · App crash on Android 14"),
+  mk("d3", "dec13", "10:05", "VN", "GitHub", "opened PR #482 · API rate-limit fix"),
+];
+
+export const logPage = {
+  title: "Logs",
+  subtitle: "Everything that happened across your tools and in WorkRadar · newest first",
+  filterLabel: "Filter logs",
+  filterPlaceholder: "Filter logs",
+  sourcesLabel: "Source",
+  sources: ["All", "Jira", "GitHub", "Slack", "Email", "WorkRadar"],
+  dateLabel: "Date",
+  dates: ["Today", "Yesterday", "This week"],
+  groupLabel: { today: "Today · 15 Dec 2026", yesterday: "Yesterday · 14 Dec 2026", dec13: "13 Dec 2026" } as Record<LogDay, string>,
+  by: "by Ananya Shah",
+  listLabel: "Log events",
+  emptyTitle: "No events match these filters",
+  emptyBody: "Try a different source or date, or clear the filters.",
+  clear: "Clear Filters",
+  me: "Ananya Shah",
+  // Sentences for actions taken in WorkRadar (the view adds the name in front). Item names become links.
+  assigned: (to: string[]) => ["assigned ", ` to ${to.join(", ")}`] as const,
+  doneText: "marked ",
+  doneAfter: " as Done",
+  snoozedText: "snoozed ",
+  snoozedAfter: (when: string) => ` until ${when}`,
+  followUpText: "snoozed the follow-up on ",
+  nudgedText: (name: string) => `nudged ${name} on `,
+  unblockedText: "unblocked ",
+  reportText: "sent the weekly update to #leadership",
+  createdText: (title: string, name: string) => `created “${title}” and assigned it to ${name}`,
 };

@@ -8,8 +8,8 @@ import { Modal } from "@/components/Modal";
 import { AssignDrawer } from "@/components/AssignDrawer";
 import { useToast } from "@/components/Toast";
 import {
-  actionCopy, assignCopy, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, people, snoozeWhen, subtaskCopy,
-  type AssignedRow, type FeedItem,
+  actionCopy, assignCopy, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, logPage, people, snoozeWhen, subtaskCopy,
+  type AssignedRow, type FeedItem, type LogEvent, type LogSeg,
 } from "@/data/mock-data";
 
 export type Subtask = { title: string; done: boolean; added?: boolean };
@@ -89,6 +89,10 @@ type Store = {
   /** Items the manager has nudged today (in memory). */
   nudged: ReadonlySet<string>;
   setNudged: (id: string, on: boolean) => void;
+  /** Everything the manager did in WorkRadar this session, newest first. */
+  actionLog: LogEvent[];
+  /** Log (or take back) the "Report sent" row. */
+  logReport: (on: boolean) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -104,9 +108,42 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const [confirm, setConfirm] = useState<{ ids: string[]; after?: () => void } | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [nudged, setNudgedSet] = useState<ReadonlySet<string>>(new Set());
+  const [actionLog, setActionLog] = useState<LogEvent[]>([]);
+  const logSeq = useRef(0);
+  /** The mock clock starts at 10:12 and moves with the session, so new rows sit above today's tool activity. */
+  const stamp = () => {
+    const t = 10 * 60 + 12 + Math.floor(performance.now() / 60000);
+    return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+  };
+  const addLogs = useCallback((rows: { key: string; segs: LogSeg[]; ref: string }[]) => {
+    if (!rows.length) return;
+    const time = stamp();
+    setActionLog((l) => [
+      ...rows.map((r): LogEvent => ({ id: r.key, day: "today", time, who: "AS", src: "WorkRadar", segs: r.segs, ref: r.ref, note: logPage.by })),
+      ...l.filter((e) => !rows.some((r) => r.key === e.id)),
+    ]);
+  }, []);
+  const unlog = useCallback((keys: string[]) => setActionLog((l) => l.filter((e) => !keys.includes(e.id))), []);
+  /** Link to an item by id. Feed items and Assigned rows both work. */
+  const linkOf = (id: string): { seg: LogSeg; ref: string } => {
+    const f = feed.find((x) => x.id === id);
+    if (f) return { seg: { id, label: f.title }, ref: f.ref };
+    const r = [...created, ...assignedRows].find((x) => x.id === id);
+    return { seg: r?.title ?? id, ref: r?.src ?? "WorkRadar" };
+  };
   const setNudged = useCallback(
-    (id: string, on: boolean) => setNudgedSet((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; }),
-    [],
+    (id: string, on: boolean) => {
+      setNudgedSet((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
+      const key = `nudge-${id}`;
+      if (!on) { unlog([key]); return; }
+      const f = feed.find((x) => x.id === id);
+      const row = f ? undefined : [...created, ...assignedRows].find((x) => x.id === id);
+      const who = people[f?.owner ?? row?.owner ?? "AS"].name;
+      const l = linkOf(id);
+      addLogs([{ key, segs: [logPage.nudgedText(who), l.seg], ref: l.ref }]);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [addLogs, unlog, created],
   );
   const router = useRouter();
   const path = usePathname();
@@ -168,14 +205,15 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
   /** Change some items, and give Undo the exact previous state of those same items. */
   const change = useCallback(
-    (ids: string[], make: (id: string) => Override | undefined, message: string, after?: () => void) => {
+    (ids: string[], make: (id: string) => Override | undefined, message: string, after?: () => void, logs?: { key: string; segs: LogSeg[]; ref: string }[]) => {
       const prev: Overrides = {};
       ids.forEach((id) => { prev[id] = live.current[id]; });
       setOverrides((o) => { const n = { ...o }; ids.forEach((id) => { n[id] = make(id); }); return n; });
       after?.();
-      toast(message, () => setOverrides((o) => ({ ...o, ...prev })));
+      if (logs) addLogs(logs);
+      toast(message, () => { setOverrides((o) => ({ ...o, ...prev })); if (logs) unlog(logs.map((l) => l.key)); });
     },
-    [toast],
+    [toast, addLogs, unlog],
   );
 
   const markDone = useCallback(
@@ -188,7 +226,9 @@ export function WorkProvider({ children }: { children: ReactNode }) {
         },
         actionCopy.doneToast(ids.length),
         after,
+        ids.map((id) => { const l = linkOf(id); return { key: `done-${id}-${++logSeq.current}`, segs: [logPage.doneText, l.seg, logPage.doneAfter], ref: l.ref }; }),
       ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [change],
   );
 
@@ -208,13 +248,15 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const snooze = useCallback(
     (ids: string[], option: string, after?: () => void) => {
       const when = snoozeWhen(option);
-      change(ids, (id) => ({ ...live.current[id], status: "snoozed", when }), actionCopy.snoozeToast(when, ids.length), after);
+      change(ids, (id) => ({ ...live.current[id], status: "snoozed", when }), actionCopy.snoozeToast(when, ids.length), after,
+        ids.map((id) => { const l = linkOf(id); return { key: `snooze-${id}-${++logSeq.current}`, segs: [logPage.snoozedText, l.seg, logPage.snoozedAfter(when)], ref: l.ref }; }));
     },
     [change],
   );
 
   const unblock = useCallback(
-    (ids: string[], message: string) => change(ids, (id) => ({ ...live.current[id], unblocked: true }), message),
+    (ids: string[], message: string) => change(ids, (id) => ({ ...live.current[id], unblocked: true }), message, undefined,
+      ids.map((id) => { const l = linkOf(id); return { key: `unblock-${id}-${++logSeq.current}`, segs: [logPage.unblockedText, l.seg], ref: l.ref }; })),
     [change],
   );
 
@@ -242,10 +284,10 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
   /** Change one Assigned row. Undo puts the row back exactly. */
   const patchRow = useCallback(
-    (id: string, patch: RowOv, message: string) => {
+    (id: string, patch: RowOv, message: string, onUndo?: () => void) => {
       const prev = liveRows.current[id];
       setRowOv((o) => ({ ...o, [id]: { ...o[id], ...patch } }));
-      toast(message, () => setRowOv((o) => ({ ...o, [id]: prev })));
+      toast(message, () => { setRowOv((o) => ({ ...o, [id]: prev })); onUndo?.(); });
     },
     [toast],
   );
@@ -257,8 +299,15 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     [patchRow, rows],
   );
   const snoozeFollowUp = useCallback(
-    (id: string, option: string) => { const when = snoozeWhen(option); patchRow(id, { followUp: when }, assignedPage.followUpToast(when)); },
-    [patchRow],
+    (id: string, option: string) => {
+      const when = snoozeWhen(option);
+      const l = linkOf(id);
+      const key = `followup-${id}-${++logSeq.current}`;
+      patchRow(id, { followUp: when }, assignedPage.followUpToast(when), () => unlog([key]));
+      addLogs([{ key, segs: [logPage.followUpText, l.seg, logPage.snoozedAfter(when)], ref: l.ref }]);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [patchRow, addLogs, unlog],
   );
   const editRow = useCallback((id: string, title: string) => patchRow(id, { title }, assignedPage.editToast), [patchRow]);
   const deleteRow = useCallback((id: string) => patchRow(id, { deleted: true }, assignedPage.deleteToast), [patchRow]);
@@ -283,17 +332,25 @@ export function WorkProvider({ children }: { children: ReactNode }) {
       };
       setAssign((a) => ({ ...a, open: false }));
       setCreated((c) => [row, ...c]);
-      toast(assignedPage.createToast(title, names[0]), () => setCreated((c) => c.filter((r) => r.id !== id)));
+      const key = `create-${id}`;
+      addLogs([{ key, segs: [logPage.createdText(title, names[0])], ref: "WorkRadar" }]);
+      toast(assignedPage.createToast(title, names[0]), () => { setCreated((c) => c.filter((r) => r.id !== id)); unlog([key]); });
       return;
     }
     if (assign.ids.every((id) => !feedIds.has(id))) {
       setAssign((a) => ({ ...a, open: false }));
-      assign.ids.forEach((id) => patchRow(id, { owner: picks[0] }, assignCopy.toast(names)));
+      assign.ids.forEach((id) => {
+        const l = linkOf(id);
+        const key = `assign-${id}-${++logSeq.current}`;
+        patchRow(id, { owner: picks[0] }, assignCopy.toast(names), () => unlog([key]));
+        addLogs([{ key, segs: [...logPage.assigned(names).slice(0, 1), l.seg, logPage.assigned(names)[1]], ref: l.ref }]);
+      });
       return;
     }
     const message = assign.ids.length === 1 ? assignCopy.toast(names) : assignCopy.toastMany(assign.ids.length, names);
     setAssign((a) => ({ ...a, open: false }));
-    change(assign.ids, (id) => ({ ...live.current[id], assignees: picks }), message, afterAssign.current);
+    change(assign.ids, (id) => ({ ...live.current[id], assignees: picks }), message, afterAssign.current,
+      assign.ids.map((id) => { const l = linkOf(id); return { key: `assign-${id}-${++logSeq.current}`, segs: [logPage.assigned(names)[0], l.seg, logPage.assigned(names)[1]], ref: l.ref }; }));
   };
 
   const confirmTitle = () => {
@@ -305,7 +362,8 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     assignedRows: rows, openCreate, setRowDue, snoozeFollowUp, editRow, deleteRow,
-    items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged,
+    items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged, actionLog,
+    logReport: (on) => { if (on) addLogs([{ key: "report", segs: [logPage.reportText], ref: "#leadership" }]); else unlog(["report"]); },
     item: (id) => items.find((i) => i.id === id),
   };
 
@@ -349,7 +407,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 const EMPTY: Store = {
   assignedRows: [], openCreate: () => {}, setRowDue: () => {}, snoozeFollowUp: () => {}, editRow: () => {}, deleteRow: () => {},
   items: baseItems, item: (id) => baseItems.find((i) => i.id === id), count: (_k, n) => n,
-  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {},
+  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {}, actionLog: [], logReport: () => {},
 };
 export const useWork = () => useContext(Ctx) ?? EMPTY;
 
