@@ -1,18 +1,19 @@
 "use client";
 // One shared, in-memory store for the three manager actions (Assign, Mark Done, Snooze).
 // Every page reads items and counts from here, so they always agree. Undo restores the exact previous state.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
 import type { ToastAction } from "@/components/Toast";
 import { Modal } from "@/components/Modal";
 import { AssignDrawer } from "@/components/AssignDrawer";
+import { BookSlotDrawer } from "@/components/BookSlotDrawer";
 import { CreateTaskDrawer, type CreateIn, type NewTaskValues } from "@/components/CreateTaskDrawer";
 import { useToast } from "@/components/Toast";
 import { demoNow } from "@/lib/demo-clock";
 import { nudgeLimits } from "@/lib/ai-cache";
 import {
-  actionCopy, ARRIVE_AFTER_MS, arrivingNotif, assignCopy, notifications, notificationsCopy, type Notif, createTaskCopy, fromSection, itemHref, defaultSettings, dueLabels, me, stages, teamProgress, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, itemPage, logPage, people, snoozeWhen, subtaskCopy,
+  actionCopy, ARRIVE_AFTER_MS, BOOKING_UNDO_MS, blockedInfo, blockedPage, bookCopy, bookingData, type Booking, arrivingNotif, assignCopy, notifications, notificationsCopy, type Notif, createTaskCopy, fromSection, itemHref, defaultSettings, dueLabels, me, stages, teamProgress, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, itemPage, logPage, people, snoozeWhen, subtaskCopy,
   type AssignedRow, type FeedItem, type LogEvent, type LogSeg, type StageCounts, type StageKey,
 } from "@/data/mock-data";
 
@@ -138,11 +139,15 @@ type Store = {
   /** Run a notification button (Approve Access, Sign Off, Approve, Nudge, Reply). Undo is on the done line and the toast. */
   runNotif: (n: Notif, actionKey: string, reply?: string) => void;
   undoNotif: (id: string) => void;
+  /** Unblock-slot meetings booked from Book 15-Min Slot, by item id. */
+  bookings: Record<string, Booking | undefined>;
+  /** Open the Book Unblock Slot drawer for an item. */
+  openBook: (id: string) => void;
   /** Wipe every demo action and the saved copy in localStorage. */
   resetDemo: () => void;
 };
 
-const PRISTINE = JSON.stringify({ overrides: {}, rowOv: {}, created: [], tasks: [], subs: {}, nudged: [], actionLog: [], settings: defaultSettings, notifRead: [], notifDone: {}, notifArrived: false });
+const PRISTINE = JSON.stringify({ overrides: {}, rowOv: {}, created: [], tasks: [], subs: {}, nudged: [], actionLog: [], settings: defaultSettings, notifRead: [], notifDone: {}, notifArrived: false, bookings: {} });
 const Ctx = createContext<Store | null>(null);
 
 export function WorkProvider({ children }: { children: ReactNode }) {
@@ -167,6 +172,8 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const [notifRead, setNotifRead] = useState<ReadonlySet<string>>(new Set());
   const [notifDone, setNotifDone] = useState<Record<string, NotifDone | undefined>>({});
   const [notifArrived, setNotifArrived] = useState(false);
+  const [bookings, setBookings] = useState<Record<string, Booking | undefined>>({});
+  const [book, setBook] = useState<{ id: string | null; open: boolean; seq: number }>({ id: null, open: false, seq: 0 });
   const [loaded, setLoaded] = useState(false);
 
   // Load the saved copy once, after the first paint (so the server and browser render the same thing).
@@ -190,6 +197,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
         if (isArr(d.notifRead)) setNotifRead(new Set(d.notifRead.filter((x: unknown) => typeof x === "string")));
         if (isObj(d.notifDone)) setNotifDone(d.notifDone);
         if (d.notifArrived === true) setNotifArrived(true);
+        if (isObj(d.bookings)) setBookings(d.bookings);
         if (Number.isFinite(d.newId)) newId.current = d.newId;
         if (Number.isFinite(d.logSeq)) logSeq.current = d.logSeq;
       }
@@ -232,16 +240,16 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!loaded) return;
     try {
-      const data = { overrides, rowOv, created, tasks, subs, nudged: [...nudged], actionLog, settings, notifRead: [...notifRead], notifDone, notifArrived };
+      const data = { overrides, rowOv, created, tasks, subs, nudged: [...nudged], actionLog, settings, notifRead: [...notifRead], notifDone, notifArrived, bookings };
       const pristine = JSON.stringify(data) === PRISTINE;
       if (pristine) window.localStorage.removeItem(STORAGE_KEY);
       else window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, newId: newId.current, logSeq: logSeq.current }));
     } catch { /* storage full or blocked: the app keeps working in memory */ }
-  }, [loaded, overrides, rowOv, created, tasks, subs, nudged, actionLog, settings, notifRead, notifDone, notifArrived]);
+  }, [loaded, overrides, rowOv, created, tasks, subs, nudged, actionLog, settings, notifRead, notifDone, notifArrived, bookings]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => setSettings((s) => ({ ...s, ...patch })), []);
   const resetDemo = useCallback(() => {
-    setOverrides({}); setRowOv({}); setCreated([]); setTasks([]); setCreateTask((c) => ({ ...c, open: false })); setSubs({}); setNudgedSet(new Set()); setActionLog([]); setSettings(defaultSettings); setNotifRead(new Set()); setNotifDone({}); setNotifArrived(false);
+    setOverrides({}); setRowOv({}); setCreated([]); setTasks([]); setCreateTask((c) => ({ ...c, open: false })); setSubs({}); setNudgedSet(new Set()); setActionLog([]); setSettings(defaultSettings); setNotifRead(new Set()); setNotifDone({}); setNotifArrived(false); setBookings({}); setBook((b) => ({ ...b, open: false }));
     setConfirm(null); setHighlight(null); newId.current = 0; logSeq.current = 0;
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
   }, []);
@@ -624,7 +632,50 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     return subtaskCopy.confirmTitleMany(withOpen.length);
   };
 
+  // ----- Book Unblock Slot -----
+  // One Logs row per booked item (key book-<id>); it follows the booking, a reschedule, a cancel and every Undo.
+  const logBooking = (id: string, b: Booking | null, cancelled?: Booking) => {
+    const l = linkOf(id);
+    const names = b ? b.attendees.map((a) => people[a].name) : [];
+    if (b) addLogs([{ key: `book-${id}`, segs: [bookCopy.logText(b, names), l.seg], ref: l.ref, item: id, what: bookCopy.whatLine(b) }]);
+    else if (cancelled) addLogs([{ key: `book-${id}`, segs: [bookCopy.cancelLogText(cancelled), l.seg], ref: l.ref }]);
+    else unlog([`book-${id}`]);
+  };
+  const putBooking = (id: string, b: Booking | undefined) => setBookings((m) => { const n = { ...m }; if (b) n[id] = b; else delete n[id]; return n; });
+  const openBook = (id: string) => setBook((x) => ({ id, open: true, seq: x.seq + 1 }));
+  const sendBooking = (id: string, b: Booking) => {
+    const prev = bookings[id];
+    putBooking(id, b);
+    setBook((x) => ({ ...x, open: false }));
+    logBooking(id, b);
+    toast(prev ? bookCopy.rescheduleToast(b) : bookCopy.toast(b), () => {
+      if (Date.now() - b.bookedAt > BOOKING_UNDO_MS) return; // Undo is valid for 10 minutes
+      putBooking(id, prev);
+      if (prev) logBooking(id, prev); else logBooking(id, null);
+    });
+  };
+  const cancelMeeting = (id: string) => {
+    const prev = bookings[id];
+    if (!prev) return;
+    putBooking(id, undefined);
+    setBook((x) => ({ ...x, open: false }));
+    logBooking(id, null, prev);
+    toast(bookCopy.cancelToast, () => { putBooking(id, prev); logBooking(id, prev); });
+  };
+  /** "Nudge Instead" from the booking drawer: nudge whoever the item waits on (its owner if that is you). */
+  const nudgeInstead = (id: string) => {
+    setBook((x) => ({ ...x, open: false }));
+    const it = items.find((i) => i.id === id);
+    const w = bookingData[id]?.waitingOn ?? blockedInfo[id]?.waitingOn ?? it?.owner ?? "AS";
+    const who = people[w === "AS" ? it?.owner ?? w : w]?.name ?? "";
+    if (nudged.has(id)) { toast(blockedPage.alreadyNudged); return; }
+    setNudged(id, true);
+    toast(bookCopy.nudgeToast(who), () => setNudged(id, false));
+  };
+  const bookItem = book.id ? items.find((i) => i.id === book.id) : undefined;
+
   const store: Store = {
+    bookings, openBook,
     assignedRows: rowsWithAssigned, flash, teamRows, viewInAssigned, openCreate, openCreateTask, task: (id) => tasks.find((t) => t.id === id), ready: loaded, setRowDue, snoozeFollowUp, editRow, deleteRow,
     items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged, actionLog, settings, updateSettings, resetDemo, notifs, unreadCount, isUnread, notifDone, markRead, markAllRead, runNotif, undoNotif,
     logReport: (on) => { if (on) addLogs([{ key: "report", segs: [logPage.reportText], ref: "#leadership" }]); else unlog(["report"]); },
@@ -663,6 +714,20 @@ export function WorkProvider({ children }: { children: ReactNode }) {
         onClose={() => setAssign((a) => ({ ...a, open: false }))}
         onConfirm={confirmAssign}
       />
+      {bookItem && (
+        <Suspense fallback={null}>
+          <BookSlotDrawer
+            key={book.seq}
+            open={book.open}
+            item={bookItem}
+            booking={bookings[bookItem.id]}
+            onClose={() => setBook((x) => ({ ...x, open: false }))}
+            onSend={(b) => sendBooking(bookItem.id, b)}
+            onCancelMeeting={() => cancelMeeting(bookItem.id)}
+            onNudge={() => nudgeInstead(bookItem.id)}
+          />
+        </Suspense>
+      )}
       <CreateTaskDrawer
         key={`create-task-${createTask.seq}`}
         open={createTask.open}
@@ -676,6 +741,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
 // Outside the provider (the /dev test page) the store is empty and actions do nothing.
 const EMPTY: Store = {
+  bookings: {}, openBook: () => {},
   assignedRows: [], flash: [], teamRows: teamProgress.rows, viewInAssigned: () => {}, openCreate: () => {}, openCreateTask: () => {}, task: () => undefined, ready: true, setRowDue: () => {}, snoozeFollowUp: () => {}, editRow: () => {}, deleteRow: () => {},
   items: baseItems, item: (id) => baseItems.find((i) => i.id === id), count: (_k, n) => n,
   openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {}, actionLog: [], logReport: () => {}, settings: defaultSettings, updateSettings: () => {}, resetDemo: () => {}, notifs: [], unreadCount: 0, isUnread: () => false, notifDone: {}, markRead: () => {}, markAllRead: () => {}, runNotif: () => {}, undoNotif: () => {},
@@ -693,7 +759,7 @@ export function useItemActions() {
     onAssign: (i: FeedItem) => work.openAssign([i.id]),
     onMarkDone: (i: FeedItem) => work.requestDone([i.id]),
     onSnooze: (i: FeedItem, option: string) => work.snooze([i.id], option),
-    onBookSlot: (i: FeedItem) => toast(feedPage.itemToast.bookSlot(i.title)),
+    onBookSlot: (i: FeedItem) => work.openBook(i.id),
     onOpenSource: (i: FeedItem) => toast(feedPage.itemToast.openIn(i.src, i.ref)),
   };
 }

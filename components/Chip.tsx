@@ -7,6 +7,8 @@ const STATUS_COLORS: [string, string][] = [
   ["stale", "#4F463E"],
   ["snoozed", "#4F463E"],
   ["ai pick", "#0E3A66"],
+  ["slot booked", "#17663A"],
+  ["current", "#4F463E"],
   ["nudged", "#0E3A66"],
   ["unblocked", "#17663A"],
   ["free", "#0E3A66"],

@@ -252,7 +252,6 @@ export const itemPage = {
   showBreakdown: "Show breakdown",
   hideBreakdown: "Hide breakdown",
   bookSlot: "Book 15-Min Slot",
-  bookToast: "Calendar booking is designed, not in this MVP",
   nudge: "Nudge Kavya Menon",
   nudged: "Nudge Sent",
   nudgeTitle: "Nudge Kavya Menon",
@@ -511,6 +510,81 @@ export const topBar = {
   bell: "Notifications",
   unread: true,
 };
+// ---------- Book Unblock Slot (calendar booking) ----------
+export type SlotDay = "today" | "tomorrow" | "thu";
+export type BookSlot = { id: string; day: SlotDay; time: string; pick?: boolean };
+/** Mock free/busy for each blocked item. `people` are the two people involved (the manager is always the organiser).
+ *  Only free/busy is used: no meeting titles for other people. */
+export const bookingData: Record<string, { waitingOn: string; owner: string; people: string[]; slots: BookSlot[]; note: string; agenda: string }> = {
+  "pr-482": {
+    waitingOn: "KM", owner: "VN", people: ["KM", "VN"],
+    slots: [{ id: "s1", day: "today", time: "11:45", pick: true }, { id: "s2", day: "today", time: "15:30" }, { id: "s3", day: "tomorrow", time: "09:30" }],
+    note: "You’re both free at 11:45 today. That’s the earliest shared slot.",
+    agenda: "Sign off the rate-limit spec for PR #482. Kavya Menon wanted load-test numbers first; Vikram Nair will bring them. 3 tasks wait on it.",
+  },
+  "mob-login-v2": {
+    waitingOn: "MB", owner: "NR", people: ["MB", "NR"],
+    slots: [{ id: "s1", day: "tomorrow", time: "10:00", pick: true }, { id: "s2", day: "tomorrow", time: "14:30" }, { id: "s3", day: "thu", time: "09:30" }],
+    note: "Meghna Bose and Nandini Rao are both free at 10:00 tomorrow. That’s the earliest shared slot.",
+    agenda: "Hand off the final mobile login designs (MOB-231). Meghna Bose shares the files; Nandini Rao confirms what she needs. 1 task waits on it.",
+  },
+  "ops-88": {
+    waitingOn: "AS", owner: "TS", people: ["TS"],
+    slots: [{ id: "s1", day: "today", time: "12:15", pick: true }, { id: "s2", day: "today", time: "16:45" }, { id: "s3", day: "tomorrow", time: "09:00" }],
+    note: "You and Tanvi Sharma are both free at 12:15 today. That’s the earliest shared slot.",
+    agenda: "Approve the infra access request OPS-91 so the staging pipeline (OPS-88) can be fixed. Tanvi Sharma confirms exactly which access she needs. The release is due 16 Dec.",
+  },
+};
+export type Booking = { slotId: string; day: SlotDay; time: string; attendees: string[]; agenda: string; meet: boolean; bookedAt: number };
+export const BOOKING_UNDO_MS = 10 * 60 * 1000; // Undo stays valid for 10 minutes in the demo
+export const bookCopy = {
+  title: "Book Unblock Slot",
+  waitingLine: (waiting: string, owner: string) => `Waiting on ${waiting} · ${owner} owns it`,
+  slotsTitle: "Suggested Slots",
+  slotsLabel: "Suggested 15-minute slots",
+  minutes: "15 min",
+  aiPick: "AI Pick",
+  current: "Current",
+  days: { today: "Today", tomorrow: "Tomorrow", thu: "Thu" } as Record<SlotDay, string>,
+  dayLower: { today: "today", tomorrow: "tomorrow", thu: "Thursday" } as Record<SlotDay, string>,
+  source: "Source · Google Calendar free/busy",
+  loading: "Loading free slots",
+  attendeesTitle: "Attendees",
+  organiser: "Organiser",
+  you: "You (Ananya Shah)",
+  remove: (name: string) => `Remove ${name}`,
+  agendaTitle: "Agenda",
+  agendaLabel: "Meeting agenda",
+  meet: "Add Google Meet link",
+  privacy: "WorkRadar only sees free/busy for other people. It never shows what their meetings are.",
+  cancel: "Cancel",
+  close: "Close",
+  send: "Send Invite",
+  pickSlot: "Pick a slot",
+  needAttendee: "Keep at least one other attendee",
+  failed: "Couldn’t send the invite. Try again.",
+  retry: "Retry",
+  noSlots: "No shared free time in the next 2 working days.",
+  noSlotsHint: "Nothing is booked. A nudge is the quicker way to unblock this.",
+  nudgeInstead: "Nudge Instead",
+  nudgeToast: (name: string) => `Nudge sent to ${name} in Slack`,
+  alreadyTitle: (when: string) => `Already booked for ${when}`,
+  alreadyHint: "The invite is in Google Calendar. Reschedule picks a new time and replaces it.",
+  reschedule: "Reschedule",
+  cancelMeeting: "Cancel Meeting",
+  when: (b: { day: SlotDay; time: string }) => `${b.time} ${bookCopy.dayLower[b.day]}`,
+  chip: (b: { day: SlotDay; time: string }) => `Slot booked · ${b.day === "today" ? b.time : `${bookCopy.days[b.day]} ${b.time}`}`,
+  chipShort: "Slot booked",
+  viewBooking: "View Booking",
+  toast: (b: { day: SlotDay; time: string }) => `Invite sent for ${bookCopy.when(b)} · Google Calendar`,
+  rescheduleToast: (b: { day: SlotDay; time: string }) => `Meeting moved to ${bookCopy.when(b)} · Google Calendar`,
+  cancelToast: "Meeting cancelled · invite withdrawn",
+  meetingTitle: (title: string) => `Unblock: ${title}`,
+  logText: (b: { day: SlotDay; time: string }, names: string[]) => `You booked ${b.time}${b.day === "today" ? "" : ` ${bookCopy.dayLower[b.day]}`} with ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]} for `,
+  cancelLogText: (b: { day: SlotDay; time: string }) => `You cancelled the ${bookCopy.when(b)} meeting for `,
+  whatLine: (b: { day: SlotDay; time: string }) => `booked a 15-min slot at ${bookCopy.when(b)}`,
+};
+
 // ---------- Notifications (bell in the top bar) ----------
 export type NotifKind = "open" | "approve-access" | "sign-off" | "approve-pr" | "nudge" | "reply";
 export type NotifAction = { key: string; label: string; kind: NotifKind; primary?: boolean; done?: string; failVerb?: string };
@@ -803,7 +877,6 @@ export const feedPage = {
     assign: (t: string) => `Assign: ${t}`,
     markDone: (t: string) => `Marked done: ${t}`,
     snooze: (t: string) => `Snoozed: ${t}`,
-    bookSlot: (t: string) => `Book 15-Min Slot is designed, not in this MVP (${t})`,
     openIn: (src: string, ref: string) => `Open in ${src} (${ref}) is designed, not in this MVP`,
   },
 };
@@ -884,7 +957,6 @@ export const blockedPage = {
   approve: "Approve Access",
   approveToast: (name: string) => `Access approved. ${name} was notified.`,
   bookSlot: "Book 15-Min Slot",
-  bookToast: (title: string) => `Book 15-Min Slot is designed, not in this MVP (${title})`,
   modalTitle: (name: string) => `Nudge ${name}`,
   modalHint: "Edit the message before sending. Nothing is sent until you press Send in Slack.",
   draftLabel: "Message",

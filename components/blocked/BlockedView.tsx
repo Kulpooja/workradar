@@ -13,7 +13,7 @@ import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 import { ScrollArea } from "@/components/shell/ScrollArea";
 import { cachedNudge, nudgeLimits } from "@/lib/ai-cache";
-import { itemHref, blockedInfo, blockedPage as t, people } from "@/data/mock-data";
+import { itemHref, blockedInfo, blockedPage as t, bookCopy, people } from "@/data/mock-data";
 import { inTab, useWork, type WorkItem } from "@/lib/work-store";
 
 type Row = { item: WorkItem; info: (typeof blockedInfo)[string] };
@@ -89,6 +89,7 @@ function BlockedRow({ row: { item, info } }: { row: Row }) {
             <Link href={itemHref(item.id, "blocked")} className="rounded-sm text-espresso hover:text-flame hover:underline">{item.title}</Link>
           </h3>
           <Chip>{item.chip}</Chip>
+          {work.bookings[item.id] && <Chip>{bookCopy.chipShort}</Chip>}
           {nudged && <Chip>{t.nudgedChip}</Chip>}
         </div>
         <p className="mt-1 text-[13px] text-text-2">{t.ownerLine(owner, info.blocking, info.reason)}</p>
@@ -120,7 +121,7 @@ function BlockedRow({ row: { item, info } }: { row: Row }) {
           ) : (
             <Button variant="secondary" onClick={onNudge}>{t.nudge}</Button>
           )}
-          <IconButton label={t.bookSlot} onClick={() => toast(t.bookToast(item.title))}>
+          <IconButton label={t.bookSlot} onClick={() => work.openBook(item.id)}>
             <CalendarBlank size={16} />
           </IconButton>
         </div>

@@ -78,8 +78,8 @@ Source tile, then chip(s), then title (16px/600), then two meta lines (icon, lab
 - The full system instruction is sent as the `system` prompt of the summary route. Model: `claude-haiku-5-5` (cheap and fast). Max 400 output tokens.
 
 ## Scope
-**Build (MVP):** Dashboard · Priority Feed · Item Details · Search · Empty and error states · Assign, Mark Done and Snooze, each with Undo · the live AI summary with fallback.
-**Designed but not built:** Reports, Logs, Settings, Profile, Notifications, Reviews, Assigned, calendar booking. Their sidebar links go to a simple "Designed, not in this MVP" page.
+**Build (MVP):** Dashboard · Priority Feed · Item Details · Search · Empty and error states · Assign, Mark Done and Snooze, each with Undo · Book 15-Min Slot (calendar booking drawer, with Undo) · the live AI summary with fallback.
+**Designed but not built:** Reports, Logs, Settings, Profile, Notifications, Reviews, Assigned. Their sidebar links go to a simple "Designed, not in this MVP" page.
 
 ## Cast (always use full names)
 Ananya Shah (Engineering Manager, "you") · Kavya Menon (Product Manager) · Vikram Nair · Ishita Roy · Arjun Mehta · Nandini Rao · Rahul Verma · Tanvi Sharma · Rohan Joshi · Meghna Bose · Priya Iyer (Sales).

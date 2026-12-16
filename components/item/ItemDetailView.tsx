@@ -20,7 +20,7 @@ import { useWork, type WorkItem } from "@/lib/work-store";
 import { ScrollArea } from "@/components/shell/ScrollArea";
 import { blockerRows, cachedBlocker, cachedCheck, cachedItemSummary, cachedNudge } from "@/lib/ai-cache";
 import { demoNow } from "@/lib/demo-clock";
-import { NOW_DATE, createTaskCopy, itemHref, doneBanner, feedPage, itemDetails, subtaskCopy, summaryStrip, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
+import { NOW_DATE, bookCopy, bookingData, createTaskCopy, itemHref, doneBanner, feedPage, itemDetails, subtaskCopy, summaryStrip, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
 
 const SOURCE_ICON: Record<Source | "WorkRadar", React.ComponentType<{ size?: number }>> = {
   WorkRadar: RadarMark,
@@ -71,6 +71,7 @@ export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
                   <SourceIcon size={22} />
                 </span>
                 {chips.map((c) => <Chip key={c}>{c}</Chip>)}
+                {work.bookings[item.id] && <Chip>{bookCopy.chip(work.bookings[item.id]!)}</Chip>}
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => work.openAssign([item.id])}>{copy.assign}</Button>
@@ -278,19 +279,21 @@ function AiSection({ item }: { item: WorkItem }) {
           </div>
         )}
 
-        {detail && item.status !== "done" && (
+        {(detail || (item.blocked && bookingData[item.id])) && item.status !== "done" && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-ai-line pt-3">
-            <p>{detail.freeSlot}</p>
+            <p>{detail?.freeSlot ?? bookingData[item.id].note}</p>
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                disabled={nudged}
-                onClick={() => setNudgeOpen(true)}
-                className="cursor-pointer rounded-sm text-[14px] font-medium text-flame hover:text-flame-hover hover:underline disabled:cursor-default disabled:text-text-2 disabled:no-underline"
-              >
-                {nudged ? copy.nudged : copy.nudge}
-              </button>
-              <Button variant="secondary" size="sm" onClick={() => toast(copy.bookToast)}>{copy.bookSlot}</Button>
+              {detail && (
+                <button
+                  type="button"
+                  disabled={nudged}
+                  onClick={() => setNudgeOpen(true)}
+                  className="cursor-pointer rounded-sm text-[14px] font-medium text-flame hover:text-flame-hover hover:underline disabled:cursor-default disabled:text-text-2 disabled:no-underline"
+                >
+                  {nudged ? copy.nudged : copy.nudge}
+                </button>
+              )}
+              <Button variant="secondary" size="sm" onClick={() => work.openBook(item.id)}>{work.bookings[item.id] ? bookCopy.viewBooking : copy.bookSlot}</Button>
             </div>
           </div>
         )}

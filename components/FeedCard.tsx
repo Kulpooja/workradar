@@ -13,7 +13,8 @@ import { Checkbox } from "./Checkbox";
 import { JiraMark, RadarMark, Sparkle } from "./icons";
 import { SnoozeOptions } from "./SnoozeMenu";
 import { cachedFlagReason } from "@/lib/ai-cache";
-import { actionCopy, feedPage, ui, type FeedItem, type Source } from "@/data/mock-data";
+import { useWork } from "@/lib/work-store";
+import { actionCopy, bookCopy, feedPage, ui, type FeedItem, type Source } from "@/data/mock-data";
 
 export const SOURCE_ICON: Record<Source | "WorkRadar", React.ComponentType<{ size?: number }>> = {
   WorkRadar: RadarMark,
@@ -47,6 +48,7 @@ export function FeedCard({
   const SourceIcon = SOURCE_ICON[item.src];
   const blocked = item.chip.toLowerCase().startsWith("blocked");
   const finished = item.status === "done";
+  const booking = useWork().bookings[item.id];
 
   const closeMenu = () => { setMenuOpen(false); setSnoozing(false); };
   const showWhy = () => { if (closeTimer.current) clearTimeout(closeTimer.current); setWhyOpen(true); };
@@ -134,6 +136,7 @@ export function FeedCard({
           <SourceIcon size={18} />
         </span>
         <Chip>{item.chip}</Chip>
+        {booking && <Chip>{bookCopy.chip(booking)}</Chip>}
         <span className="min-w-0 truncate text-[12px] text-text-2" title={item.ref}>{item.ref}</span>
       </div>
 

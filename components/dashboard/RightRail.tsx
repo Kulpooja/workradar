@@ -8,12 +8,22 @@ import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { JiraMark } from "@/components/icons";
 import { useToast } from "@/components/Toast";
+import { useWork } from "@/lib/work-store";
 import { cachedAgenda, cachedDigest, cachedMeetingSuggestion } from "@/lib/ai-cache";
-import { activity, dashboardCopy as t, meetingSuggestion, meetings, people, summaryStrip, yesterdayAssignments } from "@/data/mock-data";
+import { activity, bookCopy, dashboardCopy as t, meetingSuggestion, meetings, people, summaryStrip, yesterdayAssignments } from "@/data/mock-data";
 
 const SRC = { GitHub: GithubLogo, Slack: SlackLogo, Email: EnvelopeSimple, Jira: JiraMark };
 
 function Meetings() {
+  const work = useWork();
+  // Meetings booked from Book 15-Min Slot for today join the list in time order, with a Raise line for the item.
+  const booked = Object.entries(work.bookings)
+    .filter(([, b]) => b && b.day === "today")
+    .map(([id, b]) => {
+      const it = work.item(id);
+      return { time: b!.time, title: bookCopy.meetingTitle(it?.title ?? id), with: [...b!.attendees.map((a) => people[a].name), "you"].join(", "), raise: it ? { title: it.title, chip: it.baseChip } : null, booked: true };
+    });
+  const all = [...meetings.map((m) => ({ ...m, booked: false })), ...booked].sort((a, b) => a.time.localeCompare(b.time));
   return (
     <Card className="p-5">
       <div className="flex items-baseline justify-between">
@@ -21,8 +31,8 @@ function Meetings() {
         <span className="text-[12px] text-text-2">{t.meetingsSource}</span>
       </div>
       <ul className="mt-3 space-y-3">
-        {meetings.map((m) => (
-          <li key={m.time} className="flex gap-3">
+        {all.map((m) => (
+          <li key={`${m.time}-${m.title}`} className="flex gap-3">
             <span className="w-11 shrink-0 text-[13px] font-semibold">{m.time}</span>
             <div className="min-w-0">
               <p className="text-[14px] font-medium">{m.title}</p>
@@ -32,7 +42,7 @@ function Meetings() {
                   {t.raise} <span className="text-espresso">{m.raise.title}</span> <Chip>{m.raise.chip}</Chip>
                 </p>
               )}
-              {cachedAgenda(m.time) && <p className="mt-1 text-[12px] leading-4 text-[#0E3A66]">{cachedAgenda(m.time)}</p>}
+              {!m.booked && cachedAgenda(m.time) && <p className="mt-1 text-[12px] leading-4 text-[#0E3A66]">{cachedAgenda(m.time)}</p>}
             </div>
           </li>
         ))}
