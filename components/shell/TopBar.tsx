@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useRef } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Bell, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { Button, IconButton } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -12,6 +12,11 @@ export function TopBar() {
   const router = useRouter();
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
+  const urlQuery = useSearchParams().get("q") ?? "";
+  const target = path === "/search" ? urlQuery : "";
+  const [value, setValue] = useState(target);
+  const [seen, setSeen] = useState(target);
+  if (seen !== target) { setSeen(target); setValue(target); } // follow the URL when it changes
   const key = path === "/" ? "/" : "/" + path.split("/")[1];
   const meta = pageMeta[key];
   const title = meta?.title ?? [...nav.flatMap((g) => g.items), settingsNav].find((i) => i.href === path)?.label ?? "";
@@ -21,6 +26,7 @@ export function TopBar() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         input.current?.focus();
+        input.current?.select();
       }
     };
     document.addEventListener("keydown", onKey);
@@ -36,7 +42,7 @@ export function TopBar() {
         className="flex h-9 w-full max-w-[420px] flex-1 items-center gap-2 rounded-control border border-line-strong bg-white px-3 text-text-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-flame"
         onSubmit={(e) => {
           e.preventDefault();
-          const q = input.current?.value.trim();
+          const q = value.trim();
           router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
         }}
       >
@@ -44,6 +50,8 @@ export function TopBar() {
         <input
           ref={input}
           type="search"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
           aria-label={topBar.searchLabel}
           placeholder={topBar.searchPlaceholder}
           className="min-w-0 flex-1 bg-transparent text-[14px] text-espresso outline-none placeholder:text-text-2"

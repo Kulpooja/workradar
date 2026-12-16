@@ -58,6 +58,13 @@ body {
   outline: 2px solid var(--flame);
   outline-offset: 2px;
 }
+/* Mouse clicks never show a ring; only keyboard focus does. */
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible),
+[role="tab"]:focus:not(:focus-visible) {
+  outline: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

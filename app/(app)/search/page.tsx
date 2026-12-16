@@ -1,5 +1,10 @@
-import { ScrollArea } from "@/components/shell/ScrollArea";
+import { Suspense } from "react";
+import { SearchView } from "@/components/search/SearchView";
 
 export default function Search() {
-  return <ScrollArea>{null}</ScrollArea>;
+  return (
+    <Suspense fallback={null}>
+      <SearchView />
+    </Suspense>
+  );
 }

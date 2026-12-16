@@ -253,6 +253,42 @@ export const searchDemo = {
   ],
 };
 
+export type SearchStatus = "Blocked" | "In Review" | "Due Today" | "Stale";
+export type SearchTask = {
+  id: string; src: Source; ref: string; title: string; chip: string;
+  waiting?: string; people: string[]; statuses: SearchStatus[]; href?: string;
+};
+// Extra tasks (not in the Priority Feed). Vikram Nair owns or works on these.
+export const searchExtraTasks: SearchTask[] = [
+  { id: "mob-221", src: "Jira", ref: "MOB-221", title: "Login v2 API", chip: "In review", people: ["VN", "NR"], statuses: ["In Review"] },
+  { id: "mob-224", src: "Jira", ref: "MOB-224", title: "Admin dashboard endpoints", chip: "P1 · Due today", people: ["VN", "IR"], statuses: ["Due Today"] },
+  { id: "mob-226", src: "Jira", ref: "MOB-226", title: "Update API docs", chip: "Stale", people: ["VN"], statuses: ["Stale"] },
+];
+export const searchPage = {
+  understood: "Understood as:",
+  removeChip: (l: string) => `Remove filter ${l}`,
+  filterRemoved: "Filter removed",
+  aiLabel: "AI ANSWER",
+  sourcesLabel: "Sources:",
+  nudge: "Nudge Kavya Menon",
+  nudgeToast: "Nudge sent to Kavya Menon in Slack",
+  openItem: "Open Item",
+  openItemHref: "/item/pr-482",
+  tabs: { all: "All", tasks: "Tasks", people: "People", logs: "Logs" },
+  tabsLabel: "Search results",
+  panel: { status: "Status", source: "Source", person: "Person", label: "Filters" },
+  statuses: ["Blocked", "In Review", "Due Today", "Stale"] as SearchStatus[],
+  sources: ["Jira", "GitHub", "Slack", "Email"] as Source[],
+  personName: "Vikram Nair",
+  groups: { blocked: "Blocked Tasks", tasks: "Tasks", people: "People", logs: "Logs" },
+  waitingOn: (n: string) => `Waiting on ${n}`,
+  person: { role: "Senior Backend Engineer", stats: "4 open · 1 blocked" },
+  empty: (q: string) => `No matches for “${q}”. Try removing a filter.`,
+  clear: "Clear Filters",
+  openPerson: "Open Profile",
+  designedToast: "Profiles are designed, not in this MVP",
+};
+
 // ---------- Snooze options ----------
 export const snoozeOptions = ["Later today · 16:00", "Tomorrow · 09:00", "Next week · Mon 09:00"];
 
