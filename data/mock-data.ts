@@ -511,6 +511,63 @@ export const topBar = {
   bell: "Notifications",
   unread: true,
 };
+// ---------- Notifications (bell in the top bar) ----------
+export type NotifKind = "open" | "approve-access" | "sign-off" | "approve-pr" | "nudge" | "reply";
+export type NotifAction = { key: string; label: string; kind: NotifKind; primary?: boolean; done?: string };
+export type Notif = {
+  id: string; day: "today" | "yesterday";
+  who: string;                 // person id, or "WR" for WorkRadar itself
+  src: Source | "WorkRadar";
+  text: string;                // the sentence after the name
+  object: string;              // linked to the item when `item` is set
+  item?: string;               // feed item id
+  quote?: string;
+  date: string; time: string;
+  unread: boolean; needsAction: boolean; mention: boolean;
+  actions: NotifAction[];
+};
+export const notifications: Notif[] = [
+  { id: "n-kavya", day: "today", who: "KM", src: "Slack", text: "replied about", object: "API rate-limit fix", item: "pr-482",
+    quote: "Happy to sign once I see the load-test numbers.", date: NOW_DATE, time: "10:11", unread: true, needsAction: false, mention: true,
+    actions: [{ key: "open", label: "Open", kind: "open" }] },
+  { id: "n-zoya", day: "today", who: "ZS", src: "Jira", text: "flagged as blocked:", object: "Staging release pipeline failing", item: "ops-88",
+    date: NOW_DATE, time: "10:10", unread: true, needsAction: true, mention: false,
+    actions: [{ key: "approve", label: "Approve Access", kind: "approve-access", primary: true, done: "Access approved" }, { key: "open", label: "Open", kind: "open" }] },
+  { id: "n-meghna-signoff", day: "today", who: "MB", src: "Jira", text: "sent for your sign-off:", object: "Sign off: onboarding flow v2 designs", item: "des-41",
+    date: NOW_DATE, time: "10:05", unread: true, needsAction: true, mention: false,
+    actions: [{ key: "signoff", label: "Sign Off", kind: "sign-off", primary: true, done: "Signed off" }, { key: "view", label: "View", kind: "open" }] },
+  { id: "n-arjun", day: "today", who: "AM", src: "GitHub", text: "requested your review on:", object: "PR #488 Webhook retry backoff", item: "pr-488",
+    date: NOW_DATE, time: "09:48", unread: true, needsAction: true, mention: false,
+    actions: [{ key: "approve", label: "Approve", kind: "approve-pr", primary: true, done: "Approved in GitHub" }, { key: "review", label: "Review", kind: "open" }] },
+  { id: "n-radar", day: "today", who: "WR", src: "WorkRadar", text: "Not started after 3 days:", object: "Load-test before release", item: "qa-19",
+    date: NOW_DATE, time: "09:00", unread: true, needsAction: true, mention: false,
+    actions: [{ key: "nudge", label: "Nudge Zoya Sheikh", kind: "nudge", done: "Nudge sent to Zoya Sheikh" }] },
+  { id: "n-meghna-mention", day: "yesterday", who: "MB", src: "Slack", text: "mentioned you in #design about", object: "Mobile login v2", item: "mob-login-v2",
+    quote: "@Ananya final designs land tomorrow morning.", date: "14 Dec 2026", time: "18:42", unread: true, needsAction: true, mention: true,
+    actions: [{ key: "reply", label: "Reply", kind: "reply", done: "Reply sent in Slack" }] },
+  { id: "n-rahul", day: "yesterday", who: "RV", src: "Jira", text: "marked done:", object: "Release notes 4.2",
+    date: "14 Dec 2026", time: "18:20", unread: false, needsAction: false, mention: false, actions: [] },
+];
+export const notificationsCopy = {
+  title: "Notifications",
+  markAll: "Mark All as Read",
+  tabs: [{ key: "all", label: "All" }, { key: "action", label: "Needs Action" }, { key: "mentions", label: "Mentions" }],
+  tabsLabel: "Notification filters",
+  groups: { today: "Today", yesterday: "Yesterday" },
+  bellLabel: (n: number) => `Notifications, ${n} unread`,
+  undo: "Undo",
+  unreadLabel: "Unread",
+  you: "WorkRadar",
+  replyLabel: "Your reply",
+  replyPlaceholder: "Write a reply",
+  send: "Send",
+  cancel: "Cancel",
+  replyToast: "Reply sent in Slack",
+  nudgeToast: "Nudge sent to Zoya Sheikh in Slack",
+  footer: "View All Activity in Logs",
+  emptyTitle: "You’re all caught up",
+  empty: { all: "No notifications right now.", action: "Nothing needs your action right now.", mentions: "No one has mentioned you lately." },
+};
 export const designedPage = {
   title: "Designed, not in this MVP.",
   body: "See the hi-fi designs.",
@@ -1031,6 +1088,9 @@ export const logPage = {
   followUpText: "snoozed the follow-up on ",
   nudgedText: (name: string) => `nudged ${name} on `,
   unblockedText: "unblocked ",
+  accessText: "approved access for ",
+  signedOffText: "signed off ",
+  approvedText: "approved ",
   reportText: "sent the weekly update to #leadership",
   createdTask: "created ",
   createdText: (title: string, name: string) => `created “${title}” and assigned it to ${name}`,

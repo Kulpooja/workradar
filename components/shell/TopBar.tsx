@@ -6,7 +6,8 @@ import { Button, IconButton } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { PREV_KEY } from "@/components/shell/Breadcrumb";
 import { useToast } from "@/components/Toast";
-import { dashboardCopy, doneBanner, nav, pageMeta, settingsNav, topBar } from "@/data/mock-data";
+import { NotificationsDrawer } from "@/components/NotificationsDrawer";
+import { dashboardCopy, doneBanner, nav, notificationsCopy, pageMeta, settingsNav, topBar } from "@/data/mock-data";
 import { useWork } from "@/lib/work-store";
 
 export function TopBar() {
@@ -17,6 +18,7 @@ export function TopBar() {
   const itemId = path.startsWith("/item/") ? path.split("/")[2] : undefined;
   const openItem = itemId ? work.item(itemId) : undefined;
   const input = useRef<HTMLInputElement>(null);
+  const [bellOpen, setBellOpen] = useState(false);
   const params = useSearchParams();
   const urlQuery = params.get("q") ?? "";
   // Remember the last page that is not an Item Details page, so the breadcrumb can send you back to it exactly (tab, filters, query).
@@ -72,9 +74,9 @@ export function TopBar() {
       </form>
 
       <div className="ml-auto flex items-center gap-2">
-        <IconButton label={topBar.bell} className="relative">
+        <IconButton label={notificationsCopy.bellLabel(work.unreadCount)} className="relative" aria-haspopup="dialog" onClick={() => setBellOpen(true)}>
           <Bell size={16} />
-          {topBar.unread && (
+          {work.unreadCount > 0 && (
             <span aria-hidden className="absolute right-[7px] top-[6px] box-border h-2 w-2 rounded-full border-2 border-white bg-[#FF6B35]" />
           )}
         </IconButton>
@@ -96,6 +98,7 @@ export function TopBar() {
           </Button>
         )}
       </div>
+      <NotificationsDrawer open={bellOpen} onClose={() => setBellOpen(false)} />
     </Card>
   );
 }

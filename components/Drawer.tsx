@@ -11,12 +11,18 @@ export function Drawer({
   title,
   children,
   footer,
+  width = 460,
+  headerAction,
+  footerClassName = "flex justify-end gap-2",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  width?: number;
+  headerAction?: ReactNode;
+  footerClassName?: string;
 }) {
   const [mounted, setMounted] = useState(open);
   const [entered, setEntered] = useState(false);
@@ -66,20 +72,24 @@ export function Drawer({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="absolute bottom-4 right-4 top-4 flex w-[460px] max-w-[calc(100vw-32px)] flex-col rounded-drawer bg-card shadow-[0_12px_40px_rgba(28,22,18,.18)] outline-none"
+        className="absolute bottom-4 right-4 top-4 flex max-w-[calc(100vw-32px)] flex-col rounded-drawer bg-card shadow-[0_12px_40px_rgba(28,22,18,.18)] outline-none"
         style={{
+          width,
           transform: shown ? "translateX(0)" : "translateX(calc(100% + 16px))",
           transition: `transform ${shown ? 300 : 220}ms cubic-bezier(.2,.7,.2,1)`,
         }}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-[18px] font-semibold">{title}</h2>
-          <IconButton label={ui.drawer.close} onClick={onClose}>
-            <X size={18} />
-          </IconButton>
+          <div className="flex items-center gap-3">
+            {headerAction}
+            <IconButton label={ui.drawer.close} onClick={onClose}>
+              <X size={18} />
+            </IconButton>
+          </div>
         </div>
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-4">{footer}</div>}
+        {footer && <div className={`${footerClassName} border-t border-line px-5 py-4`}>{footer}</div>}
       </div>
     </div>
   );

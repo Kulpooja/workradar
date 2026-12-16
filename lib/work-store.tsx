@@ -10,8 +10,9 @@ import { AssignDrawer } from "@/components/AssignDrawer";
 import { CreateTaskDrawer, type CreateIn, type NewTaskValues } from "@/components/CreateTaskDrawer";
 import { useToast } from "@/components/Toast";
 import { demoNow } from "@/lib/demo-clock";
+import { nudgeLimits } from "@/lib/ai-cache";
 import {
-  actionCopy, assignCopy, createTaskCopy, fromSection, itemHref, defaultSettings, dueLabels, me, stages, teamProgress, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, itemPage, logPage, people, snoozeWhen, subtaskCopy,
+  actionCopy, assignCopy, notifications, notificationsCopy, type Notif, createTaskCopy, fromSection, itemHref, defaultSettings, dueLabels, me, stages, teamProgress, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, itemPage, logPage, people, snoozeWhen, subtaskCopy,
   type AssignedRow, type FeedItem, type LogEvent, type LogSeg, type StageCounts, type StageKey,
 } from "@/data/mock-data";
 
@@ -42,6 +43,8 @@ function taskItem(t: CreatedTask, title: string, progress: [number, number]): Fe
 
 type Override = { status?: Status; when?: string; doneAt?: string; assignees?: string[]; unblocked?: boolean; before?: { status?: Status; when?: string } };
 type Overrides = Record<string, Override | undefined>;
+/** A notification the manager has acted on: the line that replaces its buttons, and what Undo must put back. */
+export type NotifDone = { text: string; kind: string; item?: string; prev?: Override | null };
 
 const isBlocked = (i: FeedItem) => i.chip.toLowerCase().startsWith("blocked");
 const isReview = (i: FeedItem) => i.chip.toLowerCase().startsWith("in review");
@@ -124,11 +127,20 @@ type Store = {
   /** Settings page choices (rules, notifications, AI). They are saved with everything else. */
   settings: AppSettings;
   updateSettings: (patch: Partial<AppSettings>) => void;
+  /** Notifications (bell). Unread ones show the orange dot; acting on one marks it read. */
+  unreadCount: number;
+  isUnread: (id: string) => boolean;
+  notifDone: Record<string, NotifDone | undefined>;
+  markRead: (id: string) => void;
+  markAllRead: () => void;
+  /** Run a notification button (Approve Access, Sign Off, Approve, Nudge, Reply). Undo is on the done line and the toast. */
+  runNotif: (n: Notif, actionKey: string, reply?: string) => void;
+  undoNotif: (id: string) => void;
   /** Wipe every demo action and the saved copy in localStorage. */
   resetDemo: () => void;
 };
 
-const PRISTINE = JSON.stringify({ overrides: {}, rowOv: {}, created: [], tasks: [], subs: {}, nudged: [], actionLog: [], settings: defaultSettings });
+const PRISTINE = JSON.stringify({ overrides: {}, rowOv: {}, created: [], tasks: [], subs: {}, nudged: [], actionLog: [], settings: defaultSettings, notifRead: [], notifDone: {} });
 const Ctx = createContext<Store | null>(null);
 
 export function WorkProvider({ children }: { children: ReactNode }) {
@@ -150,6 +162,8 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const tasksLive = useRef(tasks);
   useEffect(() => { tasksLive.current = tasks; }, [tasks]);
   const [settings, setSettings] = useState<AppSettings>(defaultSettings);
+  const [notifRead, setNotifRead] = useState<ReadonlySet<string>>(new Set());
+  const [notifDone, setNotifDone] = useState<Record<string, NotifDone | undefined>>({});
   const [loaded, setLoaded] = useState(false);
 
   // Load the saved copy once, after the first paint (so the server and browser render the same thing).
@@ -170,6 +184,8 @@ export function WorkProvider({ children }: { children: ReactNode }) {
         if (isArr(d.nudged)) setNudgedSet(new Set(d.nudged.filter((x: unknown) => typeof x === "string")));
         if (isArr(d.actionLog)) setActionLog(d.actionLog.filter((e: unknown) => isObj(e) && typeof (e as { id?: unknown }).id === "string" && isArr((e as { segs?: unknown }).segs)));
         if (isObj(d.settings)) setSettings({ ...defaultSettings, ...d.settings, rules: { ...defaultSettings.rules, ...(isObj(d.settings.rules) ? d.settings.rules : {}) } });
+        if (isArr(d.notifRead)) setNotifRead(new Set(d.notifRead.filter((x: unknown) => typeof x === "string")));
+        if (isObj(d.notifDone)) setNotifDone(d.notifDone);
         if (Number.isFinite(d.newId)) newId.current = d.newId;
         if (Number.isFinite(d.logSeq)) logSeq.current = d.logSeq;
       }
@@ -212,16 +228,16 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!loaded) return;
     try {
-      const data = { overrides, rowOv, created, tasks, subs, nudged: [...nudged], actionLog, settings };
+      const data = { overrides, rowOv, created, tasks, subs, nudged: [...nudged], actionLog, settings, notifRead: [...notifRead], notifDone };
       const pristine = JSON.stringify(data) === PRISTINE;
       if (pristine) window.localStorage.removeItem(STORAGE_KEY);
       else window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, newId: newId.current, logSeq: logSeq.current }));
     } catch { /* storage full or blocked: the app keeps working in memory */ }
-  }, [loaded, overrides, rowOv, created, tasks, subs, nudged, actionLog, settings]);
+  }, [loaded, overrides, rowOv, created, tasks, subs, nudged, actionLog, settings, notifRead, notifDone]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => setSettings((s) => ({ ...s, ...patch })), []);
   const resetDemo = useCallback(() => {
-    setOverrides({}); setRowOv({}); setCreated([]); setTasks([]); setCreateTask((c) => ({ ...c, open: false })); setSubs({}); setNudgedSet(new Set()); setActionLog([]); setSettings(defaultSettings);
+    setOverrides({}); setRowOv({}); setCreated([]); setTasks([]); setCreateTask((c) => ({ ...c, open: false })); setSubs({}); setNudgedSet(new Set()); setActionLog([]); setSettings(defaultSettings); setNotifRead(new Set()); setNotifDone({});
     setConfirm(null); setHighlight(null); newId.current = 0; logSeq.current = 0;
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
   }, []);
@@ -409,6 +425,54 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     [change],
   );
 
+  // ----- Notifications -----
+  const isUnread = useCallback((id: string) => !!notifications.find((n) => n.id === id)?.unread && !notifRead.has(id) && !notifDone[id], [notifRead, notifDone]);
+  const unreadCount = notifications.filter((n) => isUnread(n.id)).length;
+  const markRead = useCallback((id: string) => setNotifRead((s) => (s.has(id) ? s : new Set(s).add(id))), []);
+  const markAllRead = useCallback(() => setNotifRead(new Set(notifications.map((n) => n.id))), []);
+
+  const undoNotif = useCallback((id: string) => {
+    const d = notifDone[id];
+    if (!d) return;
+    if (d.kind === "nudge" && d.item) setNudged(d.item, false);
+    if (d.prev !== undefined && d.item) {
+      const item = d.item;
+      const prev = d.prev;
+      setOverrides((o) => { const n = { ...o }; if (prev) n[item] = prev; else delete n[item]; return n; });
+    }
+    unlog([`notif-${id}`]);
+    setNotifDone((m) => { const n = { ...m }; delete n[id]; return n; });
+  }, [notifDone, setNudged, unlog]);
+
+  const runNotif = useCallback((n: Notif, actionKey: string, reply?: string) => {
+    const a = n.actions.find((x) => x.key === actionKey);
+    if (!a || a.kind === "open") return;
+    const item = n.item;
+    const text = a.done ?? "";
+    let prev: Override | null | undefined;
+    const logKey = `notif-${n.id}`;
+    if (a.kind === "nudge") {
+      if (!item) return;
+      if (nudged.has(item)) { toast(nudgeLimits.already_nudged); return; }
+      setNudged(item, true);
+    } else if (a.kind === "approve-access" && item) {
+      prev = live.current[item] ?? null;
+      setOverrides((o) => ({ ...o, [item]: { ...o[item], unblocked: true } }));
+      const l = linkOf(item);
+      addLogs([{ key: logKey, segs: [logPage.accessText, l.seg], ref: l.ref }]);
+    } else if ((a.kind === "sign-off" || a.kind === "approve-pr") && item) {
+      const cur = live.current[item];
+      prev = cur ?? null;
+      setOverrides((o) => ({ ...o, [item]: { ...o[item], status: "done", doneAt: demoNow().stamp, before: { status: cur?.status, when: cur?.when } } }));
+      const l = linkOf(item);
+      addLogs([{ key: logKey, segs: [a.kind === "sign-off" ? logPage.signedOffText : logPage.approvedText, l.seg], ref: l.ref }]);
+    } else if (a.kind === "reply" && !reply?.trim()) return;
+    setNotifDone((m) => ({ ...m, [n.id]: { text, kind: a.kind, item, prev } }));
+    markRead(n.id);
+    toast(a.kind === "reply" ? notificationsCopy.replyToast : text, () => undoNotif(n.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nudged, toast, setNudged, addLogs, markRead, undoNotif]);
+
   const subtasks = useCallback(
     (id: string): Subtask[] => subs[id] ?? itemDetails[id]?.subtasks ?? [],
     [subs],
@@ -544,7 +608,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     assignedRows: rowsWithAssigned, flash, teamRows, viewInAssigned, openCreate, openCreateTask, task: (id) => tasks.find((t) => t.id === id), ready: loaded, setRowDue, snoozeFollowUp, editRow, deleteRow,
-    items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged, actionLog, settings, updateSettings, resetDemo,
+    items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged, actionLog, settings, updateSettings, resetDemo, unreadCount, isUnread, notifDone, markRead, markAllRead, runNotif, undoNotif,
     logReport: (on) => { if (on) addLogs([{ key: "report", segs: [logPage.reportText], ref: "#leadership" }]); else unlog(["report"]); },
     item: (id) => items.find((i) => i.id === id),
   };
@@ -596,7 +660,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 const EMPTY: Store = {
   assignedRows: [], flash: [], teamRows: teamProgress.rows, viewInAssigned: () => {}, openCreate: () => {}, openCreateTask: () => {}, task: () => undefined, ready: true, setRowDue: () => {}, snoozeFollowUp: () => {}, editRow: () => {}, deleteRow: () => {},
   items: baseItems, item: (id) => baseItems.find((i) => i.id === id), count: (_k, n) => n,
-  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {}, actionLog: [], logReport: () => {}, settings: defaultSettings, updateSettings: () => {}, resetDemo: () => {},
+  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {}, actionLog: [], logReport: () => {}, settings: defaultSettings, updateSettings: () => {}, resetDemo: () => {}, unreadCount: 0, isUnread: () => false, notifDone: {}, markRead: () => {}, markAllRead: () => {}, runNotif: () => {}, undoNotif: () => {},
 };
 export const useWork = () => useContext(Ctx) ?? EMPTY;
 
