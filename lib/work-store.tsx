@@ -8,7 +8,7 @@ import { Modal } from "@/components/Modal";
 import { AssignDrawer } from "@/components/AssignDrawer";
 import { useToast } from "@/components/Toast";
 import {
-  actionCopy, assignCopy, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, logPage, people, snoozeWhen, subtaskCopy,
+  actionCopy, assignCopy, defaultSettings, STORAGE_KEY, type AppSettings, assignedPage, assignedRows, doneBanner, feed, feedPage, itemDetails, logPage, people, snoozeWhen, subtaskCopy,
   type AssignedRow, type FeedItem, type LogEvent, type LogSeg,
 } from "@/data/mock-data";
 
@@ -93,8 +93,14 @@ type Store = {
   actionLog: LogEvent[];
   /** Log (or take back) the "Report sent" row. */
   logReport: (on: boolean) => void;
+  /** Settings page choices (rules, notifications, AI). They are saved with everything else. */
+  settings: AppSettings;
+  updateSettings: (patch: Partial<AppSettings>) => void;
+  /** Wipe every demo action and the saved copy in localStorage. */
+  resetDemo: () => void;
 };
 
+const PRISTINE = JSON.stringify({ overrides: {}, rowOv: {}, created: [], subs: {}, nudged: [], actionLog: [], settings: defaultSettings });
 const Ctx = createContext<Store | null>(null);
 
 export function WorkProvider({ children }: { children: ReactNode }) {
@@ -110,6 +116,32 @@ export function WorkProvider({ children }: { children: ReactNode }) {
   const [nudged, setNudgedSet] = useState<ReadonlySet<string>>(new Set());
   const [actionLog, setActionLog] = useState<LogEvent[]>([]);
   const logSeq = useRef(0);
+  const [settings, setSettings] = useState<AppSettings>(defaultSettings);
+  const [loaded, setLoaded] = useState(false);
+
+  // Load the saved copy once, after the first paint (so the server and browser render the same thing).
+  // Anything missing or malformed is ignored.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const d = raw ? JSON.parse(raw) : null;
+      if (d && typeof d === "object" && !Array.isArray(d)) {
+        const isObj = (v: unknown): v is Record<string, never> => !!v && typeof v === "object" && !Array.isArray(v);
+        const isArr = Array.isArray;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (isObj(d.overrides)) setOverrides(d.overrides);
+        if (isObj(d.rowOv)) setRowOv(d.rowOv);
+        if (isArr(d.created)) setCreated(d.created.filter((r: unknown) => isObj(r) && typeof (r as { id?: unknown }).id === "string"));
+        if (isObj(d.subs)) setSubs(d.subs);
+        if (isArr(d.nudged)) setNudgedSet(new Set(d.nudged.filter((x: unknown) => typeof x === "string")));
+        if (isArr(d.actionLog)) setActionLog(d.actionLog.filter((e: unknown) => isObj(e) && typeof (e as { id?: unknown }).id === "string" && isArr((e as { segs?: unknown }).segs)));
+        if (isObj(d.settings)) setSettings({ ...defaultSettings, ...d.settings, rules: { ...defaultSettings.rules, ...(isObj(d.settings.rules) ? d.settings.rules : {}) } });
+        if (Number.isFinite(d.newId)) newId.current = d.newId;
+        if (Number.isFinite(d.logSeq)) logSeq.current = d.logSeq;
+      }
+    } catch { /* bad or blocked storage: start fresh */ }
+    setLoaded(true);
+  }, []);
   /** The mock clock starts at 10:12 and moves with the session, so new rows sit above today's tool activity. */
   const stamp = () => {
     const t = 10 * 60 + 12 + Math.floor(performance.now() / 60000);
@@ -145,6 +177,24 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [addLogs, unlog, created],
   );
+  // Save after every change. A pristine state removes the key, which is what Reset Demo Data relies on.
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      const data = { overrides, rowOv, created, subs, nudged: [...nudged], actionLog, settings };
+      const pristine = JSON.stringify(data) === PRISTINE;
+      if (pristine) window.localStorage.removeItem(STORAGE_KEY);
+      else window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, newId: newId.current, logSeq: logSeq.current }));
+    } catch { /* storage full or blocked: the app keeps working in memory */ }
+  }, [loaded, overrides, rowOv, created, subs, nudged, actionLog, settings]);
+
+  const updateSettings = useCallback((patch: Partial<AppSettings>) => setSettings((s) => ({ ...s, ...patch })), []);
+  const resetDemo = useCallback(() => {
+    setOverrides({}); setRowOv({}); setCreated([]); setSubs({}); setNudgedSet(new Set()); setActionLog([]); setSettings(defaultSettings);
+    setConfirm(null); setHighlight(null); newId.current = 0; logSeq.current = 0;
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+  }, []);
+
   const router = useRouter();
   const path = usePathname();
   const afterAssign = useRef<(() => void) | undefined>(undefined);
@@ -362,7 +412,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     assignedRows: rows, openCreate, setRowDue, snoozeFollowUp, editRow, deleteRow,
-    items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged, actionLog,
+    items, count, openCount, markDone, requestDone, subtasks, toggleSubtask, addSubtask, highlight, reopen, snooze, openAssign, unblock, nudged, setNudged, actionLog, settings, updateSettings, resetDemo,
     logReport: (on) => { if (on) addLogs([{ key: "report", segs: [logPage.reportText], ref: "#leadership" }]); else unlog(["report"]); },
     item: (id) => items.find((i) => i.id === id),
   };
@@ -407,7 +457,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
 const EMPTY: Store = {
   assignedRows: [], openCreate: () => {}, setRowDue: () => {}, snoozeFollowUp: () => {}, editRow: () => {}, deleteRow: () => {},
   items: baseItems, item: (id) => baseItems.find((i) => i.id === id), count: (_k, n) => n,
-  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {}, actionLog: [], logReport: () => {},
+  openCount: (id) => people[id]?.openCount ?? 0, markDone: () => {}, requestDone: () => {}, subtasks: () => [], toggleSubtask: () => {}, addSubtask: () => {}, highlight: null, reopen: () => {}, snooze: () => {}, openAssign: () => {}, unblock: () => {}, nudged: new Set(), setNudged: () => {}, actionLog: [], logReport: () => {}, settings: defaultSettings, updateSettings: () => {}, resetDemo: () => {},
 };
 export const useWork = () => useContext(Ctx) ?? EMPTY;
 

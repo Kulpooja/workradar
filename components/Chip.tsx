@@ -2,6 +2,7 @@
 const STATUS_COLORS: [string, string][] = [
   ["in review", "#0E3A66"],
   ["done", "#17663A"],
+  ["connected", "#17663A"],
   ["waiting", "#6B4E00"],
   ["stale", "#4F463E"],
   ["snoozed", "#4F463E"],

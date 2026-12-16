@@ -930,3 +930,98 @@ export const logPage = {
   reportText: "sent the weekly update to #leadership",
   createdText: (title: string, name: string) => `created “${title}” and assigned it to ${name}`,
 };
+
+
+// ---------- Settings ----------
+export const STORAGE_KEY = "workradar-demo-v1";
+export type AppSettings = {
+  rules: { review: boolean; link: boolean; phrases: boolean; stale: boolean; staleDays: number };
+  morningTime: string;
+  digestTo: string;
+  ai: boolean;
+};
+export const defaultSettings: AppSettings = {
+  rules: { review: true, link: true, phrases: true, stale: true, staleDays: 3 },
+  morningTime: "08:30",
+  digestTo: "Slack DM",
+  ai: true,
+};
+export const settingsPage = {
+  title: "Settings",
+  subtitle: "Choose what WorkRadar reads, what it flags and when it tells you.",
+  navLabel: "Settings sections",
+  sections: [
+    { id: "tools", label: "Connected Tools" },
+    { id: "rules", label: "Blocker Rules" },
+    { id: "notifications", label: "Notifications" },
+    { id: "ai", label: "AI" },
+    { id: "demo", label: "Demo" },
+  ],
+  tools: {
+    title: "Connected Tools",
+    subtitle: "WorkRadar only reads. It never writes to these tools.",
+    connected: "Connected",
+    synced: "Synced 6 min ago",
+    manage: "Manage",
+    manageToast: "Managing connections is designed, not in this MVP",
+    rows: [
+      { id: "slack", name: "Slack", reads: "Channels you’re in · #api-team, #sales-team, #design" },
+      { id: "jira", name: "Jira", reads: "Projects your team works in · tickets, status and blocked-by links" },
+      { id: "github", name: "GitHub", reads: "Repos your team owns · pull requests, reviews and checks" },
+      { id: "email", name: "Email (Gmail)", reads: "Threads you’re on · only mail that mentions a tracked item" },
+      { id: "calendar", name: "Google Calendar", reads: "Free/busy for your team; titles only for your own meetings" },
+    ],
+  },
+  rules: {
+    title: "Blocker Rules",
+    subtitle: "These rules decide what shows up as blocked or stale.",
+    saved: "Rules saved",
+    daysLabel: "Days",
+    daysUnit: "working days",
+    items: [
+      { key: "review", title: "Review or sign-off waits", desc: "A review or sign-off waits more than 24 working hours" },
+      { key: "link", title: "Blocked-by link", desc: "A blocked-by link points to an open item" },
+      { key: "phrases", title: "Waiting phrases", desc: "Someone writes “waiting on”, “blocked by” or “need access”" },
+      { key: "stale", title: "Stale items", desc: "Mark stale after 3 working days without updates" },
+    ] as const,
+    staleDesc: (n: number) => `Mark stale after ${n} working ${n === 1 ? "day" : "days"} without updates`,
+  },
+  notifications: {
+    title: "Notifications",
+    subtitle: "When and where WorkRadar reaches you.",
+    saved: "Settings saved",
+    morning: "Morning Summary",
+    morningHint: "Sent every working day at this time",
+    digestTo: "Send Digest To",
+    digestOptions: ["Slack DM", "Email"],
+    nudge: "Nudge Limit",
+    nudgeNote: "One nudge per person per item per day",
+    quiet: "Quiet Hours",
+    quietValue: "19:00–09:30",
+    quietHint: "Nothing is sent in this window",
+  },
+  ai: {
+    title: "AI",
+    subtitle: "How WorkRadar uses AI.",
+    toggle: "AI suggestions are on",
+    toggleOff: "AI suggestions are off",
+    toggleHint: "Turn off to hide AI boxes and suggestions across the app",
+    note: "WorkRadar suggests. You decide. Nothing is sent, assigned or closed without your click.",
+    modelCached: "Model: cached answers (no API key)",
+    modelLive: "Model: live",
+    view: "View the AI system instruction",
+    drawerTitle: "AI System Instruction",
+    readOnly: "Read-only · from docs/system-instruction.md",
+    missing: "The system instruction could not be loaded.",
+  },
+  demo: {
+    title: "Demo",
+    subtitle: "Actions in this demo are saved in your browser so they survive a refresh.",
+    reset: "Reset Demo Data",
+    confirmTitle: "Reset all actions?",
+    confirmBody: "Assigned, done, snoozed and nudged items go back to the start.",
+    cancel: "Cancel",
+    confirm: "Reset",
+    toast: "Demo reset",
+  },
+};
