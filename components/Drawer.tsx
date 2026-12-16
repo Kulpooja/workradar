@@ -10,11 +10,13 @@ export function Drawer({
   onClose,
   title,
   children,
+  footer,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  footer?: ReactNode;
 }) {
   const [mounted, setMounted] = useState(open);
   const [entered, setEntered] = useState(false);
@@ -76,7 +78,8 @@ export function Drawer({
             <X size={18} />
           </IconButton>
         </div>
-        <div className="scroll-thin flex-1 overflow-y-auto p-5">{children}</div>
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-4">{footer}</div>}
       </div>
     </div>
   );

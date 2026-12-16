@@ -4,19 +4,19 @@
 export const NOW = { date: "Tuesday, 15 Dec 2026", time: "10:12" };
 
 export type Source = "GitHub" | "Jira" | "Slack" | "Email";
-export type Person = { id: string; name: string; role: string; bg: string; fg: string };
+export type Person = { id: string; name: string; role: string; bg: string; fg: string; openCount?: number };
 
 export const people: Record<string, Person> = {
   AS: { id: "AS", name: "Ananya Shah", role: "Engineering Manager", bg: "#FFC93C", fg: "#1C1612" },
-  KM: { id: "KM", name: "Kavya Menon", role: "Product Manager", bg: "#E4DBFF", fg: "#3D2A85" },
-  VN: { id: "VN", name: "Vikram Nair", role: "Backend Engineer", bg: "#DCEEFF", fg: "#0E3A66" },
-  IR: { id: "IR", name: "Ishita Roy", role: "Frontend Engineer", bg: "#E3F7EA", fg: "#17663A" },
-  AM: { id: "AM", name: "Arjun Mehta", role: "Backend Engineer", bg: "#E4DBFF", fg: "#3D2A85" },
-  NR: { id: "NR", name: "Nandini Rao", role: "Mobile Engineer", bg: "#FFD9D5", fg: "#8A1A12" },
-  RV: { id: "RV", name: "Rahul Verma", role: "QA Engineer", bg: "#CFF1DC", fg: "#17663A" },
-  ZS: { id: "ZS", name: "Zoya Sheikh", role: "DevOps Engineer", bg: "#FFF0C2", fg: "#6B4E00" },
-  RJ: { id: "RJ", name: "Rohan Joshi", role: "Mobile Engineer", bg: "#CFF1DC", fg: "#17663A" },
-  MB: { id: "MB", name: "Meghna Bose", role: "Product Designer", bg: "#FFF3CC", fg: "#6B4E00" },
+  KM: { id: "KM", name: "Kavya Menon", role: "Product Manager", bg: "#E4DBFF", fg: "#3D2A85", openCount: 3 },
+  VN: { id: "VN", name: "Vikram Nair", role: "Backend Engineer", bg: "#DCEEFF", fg: "#0E3A66", openCount: 5 },
+  IR: { id: "IR", name: "Ishita Roy", role: "Frontend Engineer", bg: "#E3F7EA", fg: "#17663A", openCount: 4 },
+  AM: { id: "AM", name: "Arjun Mehta", role: "Backend Engineer", bg: "#E4DBFF", fg: "#3D2A85", openCount: 5 },
+  NR: { id: "NR", name: "Nandini Rao", role: "Mobile Engineer", bg: "#FFD9D5", fg: "#8A1A12", openCount: 3 },
+  RV: { id: "RV", name: "Rahul Verma", role: "QA Engineer", bg: "#CFF1DC", fg: "#17663A", openCount: 2 },
+  ZS: { id: "ZS", name: "Zoya Sheikh", role: "DevOps Engineer", bg: "#FFF0C2", fg: "#6B4E00", openCount: 3 },
+  RJ: { id: "RJ", name: "Rohan Joshi", role: "Mobile Engineer", bg: "#CFF1DC", fg: "#17663A", openCount: 2 },
+  MB: { id: "MB", name: "Meghna Bose", role: "Product Designer", bg: "#FFF3CC", fg: "#6B4E00", openCount: 2 },
   PI: { id: "PI", name: "Priya Iyer", role: "Sales", bg: "#FFE3D6", fg: "#8A2A00" },
 };
 
@@ -200,7 +200,6 @@ export const itemPage = {
   openIn: (src: string) => `Open in ${src}`,
   assign: "Assign",
   snooze: "Snooze",
-  comingNext: (a: string) => `${a} will be wired in the next step`,
   detailsTitle: "Details",
   editDetails: "Edit Details",
   editToast: "Editing is designed, not in this MVP",
@@ -291,6 +290,55 @@ export const searchPage = {
 
 // ---------- Snooze options ----------
 export const snoozeOptions = ["Later today · 16:00", "Tomorrow · 09:00", "Next week · Mon 09:00"];
+/** "Tomorrow · 09:00" → "Tomorrow 09:00" (used in chips and toasts). */
+export const snoozeWhen = (option: string) => option.replace(" · ", " ");
+
+// ---------- Manager actions (Assign, Mark Done, Snooze) ----------
+/** AI-suggested person per item, with a one-line reason and its source. The manager still picks. */
+export const assignSuggestions: Record<string, { who: string; reason: string; source: string }> = {
+  "pr-482": { who: "KM", reason: "Kavya Menon owns the spec sign-off that blocks this PR and has capacity.", source: "GitHub PR #482 · team workload" },
+  "mob-214": { who: "RJ", reason: "Rohan Joshi is a Mobile Engineer with capacity.", source: "Jira MOB-214 · team workload" },
+  "ops-88": { who: "ZS", reason: "Zoya Sheikh is the DevOps owner and can chase the access request directly.", source: "Jira OPS-88 · team workload" },
+  "des-41": { who: "MB", reason: "Meghna Bose designed the onboarding flow and has capacity.", source: "Jira DES-41 · team workload" },
+  "slack-sales": { who: "KM", reason: "Kavya Menon, Product Manager, knows the demo timeline and has capacity.", source: "Slack #sales-team · team workload" },
+  "qa-19": { who: "RV", reason: "Rahul Verma has capacity and the testing skill.", source: "Jira QA-19 · team workload" },
+  "mail-vendor": { who: "KM", reason: "Kavya Menon has capacity. Contract approval still needs your decision.", source: "Email from Priya Iyer · team workload" },
+};
+export const assignCopy = {
+  title: "Assign Task",
+  titleMany: (n: number) => `Assign ${n} Tasks`,
+  searchLabel: "Search people",
+  searchPlaceholder: "Search people",
+  hint: "First pick is the Owner ★",
+  owner: "Owner",
+  ownerTip: "Owner",
+  aiPick: "AI Pick",
+  aiLabel: "AI SUGGESTION",
+  sourceLabel: (s: string) => `Source: ${s}`,
+  none: "No one matches your search.",
+  cancel: "Cancel",
+  assign: "Assign",
+  pickLabel: (name: string) => `Pick ${name}`,
+  workload: {
+    free: (n: number, after: number) => `${n} open → ${after} · stays free`,
+    busy: (n: number, after: number) => `${n} open → ${after} · gets busy`,
+    over: (n: number, after: number) => `${n} open → ${after} · overloaded`,
+    busyFrom: 4,
+    overFrom: 6,
+    already: (n: number) => `${n} open · already on this task`,
+    colors: { free: "#17663A", busy: "#6B4E00", over: "#A1170F" },
+  },
+  toast: (names: string[]) => `Assigned to ${names[0]}${names.length > 1 ? ` + ${names.length - 1}` : ""}`,
+  toastMany: (n: number, names: string[]) => `${n} ${n === 1 ? "task" : "tasks"} assigned to ${names[0]}${names.length > 1 ? ` + ${names.length - 1}` : ""}`,
+};
+export const actionCopy = {
+  doneChip: "Done",
+  snoozedChip: (when: string) => `Snoozed · ${when}`,
+  doneToast: (n: number) => (n === 1 ? "Marked done" : `${n} items marked done`),
+  snoozeToast: (when: string, n: number) => (n === 1 ? `Snoozed until ${when}` : `${n} items snoozed until ${when}`),
+  snoozeMenuLabel: "Snooze until",
+  snoozeBack: "Back",
+};
 
 // ---------- Shared UI copy (components + /dev/components test page) ----------
 export const ui = {
@@ -370,7 +418,7 @@ export const settingsNav: NavItem = { href: "/settings", label: "Settings", icon
 export const pageMeta: Record<string, { title: string; action?: string; plus?: boolean; toast?: string }> = {
   "/": { title: "Dashboard", action: "Create Task", plus: true },
   "/feed": { title: "To Do", action: "Create Task", plus: true },
-  "/item": { title: "Item Details", action: "Mark Done", toast: "Mark Done will be wired in the next step" },
+  "/item": { title: "Item Details", action: "Mark Done" },
   "/search": { title: "Search", action: "Create Task", plus: true },
 };
 export const topBar = {

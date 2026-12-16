@@ -1,29 +1,25 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FeedCard } from "@/components/FeedCard";
-import { dashboardCopy as t, feed } from "@/data/mock-data";
+import { dashboardCopy as t } from "@/data/mock-data";
+import { inTab, useItemActions, useWork, type TabKey } from "@/lib/work-store";
 
 type Tab = (typeof t.tabs)[number]["key"];
 
-const filters: Record<Tab, (i: (typeof feed)[number]) => boolean> = {
-  priority: () => true,
-  blocked: (i) => i.chip.toLowerCase().startsWith("blocked"),
-  assigned: () => true,
-  reviews: (i) => i.chip.toLowerCase().startsWith("in review"),
-};
 
 export function PriorityFeed() {
   const [tab, setTab] = useState<Tab>("priority");
-  const router = useRouter();
-  const items = feed.filter(filters[tab]).slice(0, 3);
+  const work = useWork();
+  const actions = useItemActions();
+  const items = work.items.filter((i) => inTab(i, tab as TabKey)).slice(0, 3);
 
   return (
     <section>
       <div className="flex items-center justify-between border-b border-line">
         <div role="tablist" aria-label={t.feedTitle} className="flex gap-6">
           {t.tabs.map((x) => {
+            const n = work.count(x.key as TabKey, x.count);
             const active = x.key === tab;
             return (
               <button
@@ -40,7 +36,7 @@ export function PriorityFeed() {
                   className="rounded-pill px-2 text-[12px] font-semibold leading-5"
                   style={active ? { backgroundColor: "#FFE3D6", color: "#8A2A00" } : { backgroundColor: "#F3EEE6", color: "#6E645B" }}
                 >
-                  {x.count}
+                  {n}
                 </span>
               </button>
             );
@@ -53,7 +49,7 @@ export function PriorityFeed() {
 
       <div role="tabpanel" className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {items.length ? (
-          items.map((item) => <FeedCard key={item.id} item={item} onOpen={(i) => router.push(`/item/${i.id}`)} />)
+          items.map((item) => <FeedCard key={item.id} item={item} {...actions} />)
         ) : (
           <p className="text-text-2">{t.emptyTab}</p>
         )}

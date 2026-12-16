@@ -6,11 +6,15 @@ import { Button, IconButton } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { useToast } from "@/components/Toast";
 import { dashboardCopy, nav, pageMeta, settingsNav, topBar } from "@/data/mock-data";
+import { useWork } from "@/lib/work-store";
 
 export function TopBar() {
   const path = usePathname();
   const router = useRouter();
   const toast = useToast();
+  const work = useWork();
+  const itemId = path.startsWith("/item/") ? path.split("/")[2] : undefined;
+  const openItem = itemId ? work.item(itemId) : undefined;
   const input = useRef<HTMLInputElement>(null);
   const urlQuery = useSearchParams().get("q") ?? "";
   const target = path === "/search" ? urlQuery : "";
@@ -67,7 +71,12 @@ export function TopBar() {
           )}
         </IconButton>
         {meta?.action && (
-          <Button size="sm" className="gap-1.5" onClick={() => toast(meta.toast ?? dashboardCopy.createTaskToast)}>
+          <Button
+            size="sm"
+            className="gap-1.5"
+            disabled={!!itemId && openItem?.status === "done"}
+            onClick={() => (itemId ? work.markDone([itemId]) : toast(meta.toast ?? dashboardCopy.createTaskToast))}
+          >
             {meta.plus && <Plus size={16} />}
             {meta.action}
           </Button>

@@ -11,7 +11,8 @@ import { AvatarStack } from "./Avatar";
 import { IconButton } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { JiraMark, Sparkle } from "./icons";
-import { feedPage, ui, type FeedItem, type Source } from "@/data/mock-data";
+import { SnoozeOptions } from "./SnoozeMenu";
+import { actionCopy, feedPage, ui, type FeedItem, type Source } from "@/data/mock-data";
 
 const SOURCE_ICON: Record<Source, React.ComponentType<{ size?: number }>> = {
   GitHub: GithubLogo,
@@ -25,7 +26,7 @@ export type FeedCardActions = {
   onOpen?: (item: FeedItem) => void;
   onAssign?: (item: FeedItem) => void;
   onMarkDone?: (item: FeedItem) => void;
-  onSnooze?: (item: FeedItem) => void;
+  onSnooze?: (item: FeedItem, option: string) => void;
   onBookSlot?: (item: FeedItem) => void;
   onOpenSource?: (item: FeedItem) => void;
 };
@@ -35,14 +36,17 @@ export function FeedCard({
   selected,
   onSelect,
   ...actions
-}: { item: FeedItem; selected?: boolean; onSelect?: (item: FeedItem) => void } & FeedCardActions) {
+}: { item: FeedItem & { status?: "open" | "done" | "snoozed" }; selected?: boolean; onSelect?: (item: FeedItem) => void } & FeedCardActions) {
   const [whyOpen, setWhyOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [snoozing, setSnoozing] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const SourceIcon = SOURCE_ICON[item.src];
   const blocked = item.chip.toLowerCase().startsWith("blocked");
+  const finished = item.status === "done";
 
+  const closeMenu = () => { setMenuOpen(false); setSnoozing(false); };
   const showWhy = () => { if (closeTimer.current) clearTimeout(closeTimer.current); setWhyOpen(true); };
   const hideWhy = () => { closeTimer.current = setTimeout(() => setWhyOpen(false), 120); };
 
@@ -50,8 +54,8 @@ export function FeedCard({
 
   useEffect(() => {
     if (!menuOpen) return;
-    const onDown = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    const onDown = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) closeMenu(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeMenu(); };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
@@ -64,10 +68,10 @@ export function FeedCard({
     return () => document.removeEventListener("keydown", onKey);
   }, [whyOpen]);
 
-  const menu: { label: string; run?: (i: FeedItem) => void; show: boolean }[] = [
+  const menu: { label: string; run?: (i: FeedItem) => void; show: boolean; keepOpen?: boolean }[] = [
     { label: ui.menu.assign, run: actions.onAssign, show: true },
-    { label: ui.menu.markDone, run: actions.onMarkDone, show: true },
-    { label: ui.menu.snooze, run: actions.onSnooze, show: true },
+    { label: ui.menu.markDone, run: actions.onMarkDone, show: !finished },
+    { label: ui.menu.snooze, run: () => setSnoozing(true), show: !finished, keepOpen: true },
     { label: ui.menu.bookSlot, run: actions.onBookSlot, show: blocked },
     { label: ui.menu.openIn(item.src), run: actions.onOpenSource, show: true },
   ];
@@ -87,22 +91,35 @@ export function FeedCard({
           <Info size={16} />
         </IconButton>
         <div ref={menuRef} className="relative">
-          <IconButton label={ui.menu.label} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
+          <IconButton label={ui.menu.label} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => (menuOpen ? closeMenu() : setMenuOpen(true))}>
             <DotsThree size={16} weight="bold" />
           </IconButton>
           {menuOpen && (
             <div role="menu" className="absolute right-0 top-9 z-20 w-56 rounded-control border border-line bg-white p-1 shadow-[0_8px_24px_rgba(28,22,18,.12)]">
-              {menu.filter((m) => m.show).map((m) => (
-                <button
-                  key={m.label}
-                  role="menuitem"
-                  type="button"
-                  onClick={() => { setMenuOpen(false); m.run?.(item); }}
-                  className="block w-full cursor-pointer rounded-chip px-3 py-2 text-left text-[14px] text-espresso hover:bg-flame-wash hover:text-[#8F2A00]"
-                >
-                  {m.label}
-                </button>
-              ))}
+              {snoozing ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSnoozing(false)}
+                    className="block w-full cursor-pointer rounded-chip px-3 py-2 text-left text-[13px] text-text-2 hover:bg-flame-wash hover:text-[#8F2A00]"
+                  >
+                    ← {actionCopy.snoozeBack}
+                  </button>
+                  <SnoozeOptions onPick={(o) => { closeMenu(); actions.onSnooze?.(item, o); }} />
+                </>
+              ) : (
+                menu.filter((m) => m.show).map((m) => (
+                  <button
+                    key={m.label}
+                    role="menuitem"
+                    type="button"
+                    onClick={() => { if (!m.keepOpen) closeMenu(); m.run?.(item); }}
+                    className="block w-full cursor-pointer rounded-chip px-3 py-2 text-left text-[14px] text-espresso hover:bg-flame-wash hover:text-[#8F2A00]"
+                  >
+                    {m.label}
+                  </button>
+                ))
+              )}
             </div>
           )}
         </div>

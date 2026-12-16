@@ -12,7 +12,9 @@ import { Checkbox } from "@/components/Checkbox";
 import { Chip } from "@/components/Chip";
 import { JiraMark } from "@/components/icons";
 import { Modal } from "@/components/Modal";
+import { SnoozeButton } from "@/components/SnoozeMenu";
 import { useToast } from "@/components/Toast";
+import { useWork, type WorkItem } from "@/lib/work-store";
 import { ScrollArea } from "@/components/shell/ScrollArea";
 import { feedPage, itemDetails, itemPage as copy, people, type FeedItem, type Source } from "@/data/mock-data";
 
@@ -25,12 +27,14 @@ const GREEN = "#2E9E5B";
 
 const metaValue = (item: FeedItem, label: string) => item.meta.find((m) => m.label === label)?.value;
 
-export function ItemDetailView({ item }: { item: FeedItem }) {
+export function ItemDetailView({ item: baseItem }: { item: FeedItem }) {
+  const work = useWork();
+  const item: WorkItem = work.item(baseItem.id) ?? { ...baseItem, status: "open", baseChip: baseItem.chip };
   const detail = itemDetails[item.id];
   const toast = useToast();
   const SourceIcon = SOURCE_ICON[item.src];
 
-  const chips = detail?.chips ?? [item.chip];
+  const chips = item.status === "open" ? detail?.chips ?? [item.chip] : [item.chip];
   const headerLine = [item.src, item.ref, detail?.opened].filter(Boolean).join(" · ");
   const openSource = () => toast(feedPage.itemToast.openIn(item.src, item.ref));
 
@@ -48,8 +52,8 @@ export function ItemDetailView({ item }: { item: FeedItem }) {
                 {chips.map((c) => <Chip key={c}>{c}</Chip>)}
               </div>
               <div className="flex items-center gap-2">
-                <Button variant="secondary" size="sm" onClick={() => toast(copy.comingNext(copy.assign))}>{copy.assign}</Button>
-                <Button variant="secondary" size="sm" onClick={() => toast(copy.comingNext(copy.snooze))}>{copy.snooze}</Button>
+                <Button variant="secondary" size="sm" onClick={() => work.openAssign([item.id])}>{copy.assign}</Button>
+                <SnoozeButton disabled={item.status === "done"} onPick={(o) => work.snooze([item.id], o)}>{copy.snooze}</SnoozeButton>
               </div>
             </div>
             <h2 className="mt-3 text-[24px] font-semibold leading-8">{item.title}</h2>
@@ -292,7 +296,7 @@ function Subtasks({ initial }: { initial: { title: string; done: boolean }[] }) 
 }
 
 /* ---------- Details column ---------- */
-function DetailsCard({ item }: { item: FeedItem }) {
+function DetailsCard({ item }: { item: WorkItem }) {
   const detail = itemDetails[item.id];
   const toast = useToast();
   const f = copy.fields;
@@ -313,11 +317,12 @@ function DetailsCard({ item }: { item: FeedItem }) {
 
   if (detail) {
     const d = detail.details;
-    rows.push({ label: f.owner, value: person(d.owner.id, d.owner.role, d.owner.star) });
-    rows.push({ label: f.collaborators, value: <span className="flex flex-col gap-2">{d.collaborators.map((id) => <span key={id}>{person(id)}</span>)}</span> });
+    rows.push({ label: f.owner, value: person(item.owner, item.owner === d.owner.id ? d.owner.role : undefined, d.owner.star) });
+    const collaborators = item.assignees.filter((id) => id !== item.owner);
+    if (collaborators.length) rows.push({ label: f.collaborators, value: <span className="flex flex-col gap-2">{collaborators.map((id) => <span key={id}>{person(id)}</span>)}</span> });
     rows.push({ label: f.waitingOn, value: person(d.waitingOn.id) });
     rows.push({ label: f.due, value: <span className="text-[14px]">{d.due}</span> });
-    rows.push({ label: f.priority, value: <Chip>{d.priorityChip}</Chip> });
+    if (item.status === "open") rows.push({ label: f.priority, value: <Chip>{d.priorityChip}</Chip> });
     rows.push({ label: f.source, value: <span className="text-[14px]">{d.source}</span> });
   } else {
     rows.push({ label: f.owner, value: person(item.owner) });
@@ -327,7 +332,7 @@ function DetailsCard({ item }: { item: FeedItem }) {
     if (waiting) rows.push({ label: f.waitingOn, value: <span className="text-[14px]">{waiting}</span> });
     const due = metaValue(item, "Due");
     if (due) rows.push({ label: f.due, value: <span className="text-[14px]">{due}</span> });
-    if (item.chip.startsWith("P1")) rows.push({ label: f.priority, value: <Chip>{item.chip}</Chip> });
+    if (item.baseChip.startsWith("P1") && item.status === "open") rows.push({ label: f.priority, value: <Chip>{item.chip}</Chip> });
     rows.push({ label: f.source, value: <span className="text-[14px]">{item.src === "Email" ? item.src : `${item.src} ${item.ref}`}</span> });
   }
 

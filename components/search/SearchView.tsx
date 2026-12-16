@@ -13,6 +13,7 @@ import { JiraMark } from "@/components/icons";
 import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 import { ScrollArea } from "@/components/shell/ScrollArea";
+import { useWork } from "@/lib/work-store";
 import {
   feed, people, searchDemo, searchExtraTasks, searchPage as copy,
   type SearchStatus, type SearchTask, type Source,
@@ -32,11 +33,11 @@ function feedStatuses(f: (typeof feed)[number]): SearchStatus[] {
   return out;
 }
 
-const allTasks: SearchTask[] = [
-  ...feed.map((f) => ({
+const buildTasks = (items: ReturnType<typeof useWork>["items"]): SearchTask[] => [
+  ...items.map((f) => ({
     id: f.id, src: f.src, ref: f.ref, title: f.title, chip: f.chip,
     waiting: f.meta.find((m) => m.label === "Waiting On")?.value.split(" · ")[0],
-    people: f.assignees, statuses: feedStatuses(f), href: `/item/${f.id}`,
+    people: f.assignees, statuses: f.status === "open" ? feedStatuses({ ...f, chip: f.baseChip }) : [], href: `/item/${f.id}`,
   })),
   ...searchExtraTasks,
 ];
@@ -75,6 +76,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 export function SearchView() {
   const q = useSearchParams().get("q")?.trim() ?? "";
   const toast = useToast();
+  const { items } = useWork();
   const [tab, setTab] = useState("all");
   const [personOn, setPersonOn] = useState(true);
   const [statuses, setStatuses] = useState<SearchStatus[]>(["Blocked"]);
@@ -83,11 +85,11 @@ export function SearchView() {
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   const tasks = useMemo(
-    () => allTasks.filter((t) =>
+    () => buildTasks(items).filter((t) =>
       (!personOn || t.people.includes("VN")) &&
       sources.includes(t.src) &&
       (statuses.length === 0 || t.statuses.some((s) => statuses.includes(s)))),
-    [personOn, sources, statuses],
+    [items, personOn, sources, statuses],
   );
   const blocked = tasks.filter((t) => t.statuses.includes("Blocked"));
   const others = tasks.filter((t) => !t.statuses.includes("Blocked"));

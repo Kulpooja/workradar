@@ -6,6 +6,10 @@ import {
 } from "@phosphor-icons/react";
 import { Avatar } from "@/components/Avatar";
 import { brand, me, nav, settingsNav, type NavItem } from "@/data/mock-data";
+import { useWork, type TabKey } from "@/lib/work-store";
+
+// Badges that follow the shared store.
+const BADGE_TAB: Record<string, TabKey> = { "/reviews": "reviews", "/blocked": "blocked" };
 
 const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   dashboard: SquaresFour, todo: ListChecks, reviews: Eye, assigned: UserCheck,
@@ -14,6 +18,9 @@ const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = ICONS[item.icon];
+  const work = useWork();
+  const tab = BADGE_TAB[item.href];
+  const count = item.count !== undefined && tab ? work.count(tab, item.count) : item.count;
   return (
     <Link
       href={item.href}
@@ -25,12 +32,12 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       {active && <span aria-hidden className="absolute bottom-0 left-0 top-0 w-[3px] rounded-full bg-flame" />}
       <Icon size={20} />
       <span className="flex-1">{item.label}</span>
-      {item.count !== undefined && (
+      {count !== undefined && (
         <span
           className="inline-flex h-[22px] min-w-6 items-center justify-center rounded-[11px] px-2 text-[12px] font-semibold leading-none"
           style={{ backgroundColor: item.badge?.bg ?? "#FFFFFF26", color: item.badge?.fg ?? "#fff" }}
         >
-          {item.count}
+          {count}
         </span>
       )}
     </Link>

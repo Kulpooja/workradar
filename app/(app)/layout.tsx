@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ToastProvider } from "@/components/Toast";
+import { WorkProvider } from "@/lib/work-store";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
 
@@ -7,6 +8,7 @@ import { TopBar } from "@/components/shell/TopBar";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <ToastProvider>
+      <WorkProvider>
       <div className="flex h-screen gap-4 overflow-hidden p-4">
         <Suspense fallback={<aside className="h-full w-[248px] shrink-0 rounded-drawer bg-espresso" />}>
           <Sidebar />
@@ -18,6 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <main className="flex min-h-0 flex-1 flex-col">{children}</main>
         </div>
       </div>
+      </WorkProvider>
     </ToastProvider>
   );
 }

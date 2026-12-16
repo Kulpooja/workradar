@@ -1,51 +1,43 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowsDownUp, BellSlash, CheckCircle, Funnel, Stack, User, UserPlus } from "@phosphor-icons/react";
 import { Button } from "@/components/Button";
 import { Checkbox } from "@/components/Checkbox";
 import { FeedCard } from "@/components/FeedCard";
 import { FilterChip } from "@/components/FilterChip";
 import { Tabs } from "@/components/Tabs";
+import { SnoozeButton } from "@/components/SnoozeMenu";
 import { useToast } from "@/components/Toast";
+import { inTab, useItemActions, useWork, type TabKey } from "@/lib/work-store";
 import { ScrollArea } from "@/components/shell/ScrollArea";
-import { feed, feedPage as t, type FeedItem } from "@/data/mock-data";
+import { feedPage as t } from "@/data/mock-data";
 
-const isBlocked = (i: FeedItem) => i.chip.toLowerCase().startsWith("blocked");
-const filters: Record<string, (i: FeedItem) => boolean> = {
-  priority: () => true,
-  blocked: isBlocked,
-  reviews: (i) => i.chip.toLowerCase().startsWith("in review"),
-  due: (i) => i.meta.some((m) => m.icon === "due" && m.value.startsWith("Today")),
-  snoozed: () => false, // nothing is snoozed until the Snooze action is wired
-  done: () => false,    // same for Done
-};
+const offClass = "!cursor-not-allowed !border-line-strong !bg-white !text-[#8A7F73] hover:!bg-white hover:!text-[#8A7F73]";
 const filterIcons = { source: Funnel, status: Stack, owner: User, sort: ArrowsDownUp };
 
 export default function Feed() {
-  const router = useRouter();
   const toast = useToast();
+  const work = useWork();
+  const actions = useItemActions();
   const [tab, setTab] = useState("priority");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const items = feed.filter(filters[tab]);
-  const picked = items.filter((i) => selected.has(i.id)).length;
-  const count = selected.size;
+  const items = work.items.filter((i) => inTab(i, tab as TabKey));
+  const chosen = items.filter((i) => selected.has(i.id));
+  const picked = chosen.length;
+  const count = picked;
+  const tabs = t.tabs.map((x) => ({ ...x, count: work.count(x.key as TabKey, x.count) }));
 
-  const toggle = (item: FeedItem) =>
+  const toggle = (item: { id: string }) =>
     setSelected((s) => { const n = new Set(s); if (n.has(item.id)) n.delete(item.id); else n.add(item.id); return n; });
   const toggleAll = () =>
     setSelected((s) => { const n = new Set(s); if (picked === items.length) items.forEach((i) => n.delete(i.id)); else items.forEach((i) => n.add(i.id)); return n; });
-  const bulk = (action: string) => count > 0 && toast(t.bulk.toast(action, count), () => {});
-
-  const actions = {
-    onOpen: (i: FeedItem) => router.push(`/item/${i.id}`),
-    onAssign: (i: FeedItem) => toast(t.itemToast.assign(i.title), () => {}),
-    onMarkDone: (i: FeedItem) => toast(t.itemToast.markDone(i.title), () => {}),
-    onSnooze: (i: FeedItem) => toast(t.itemToast.snooze(i.title), () => {}),
-    onBookSlot: (i: FeedItem) => toast(t.itemToast.bookSlot(i.title)),
-    onOpenSource: (i: FeedItem) => toast(t.itemToast.openIn(i.src, i.ref)),
-  };
+  // Bulk actions hit every selected card, then clear the selection.
+  const ids = chosen.map((i) => i.id);
+  const clear = () => setSelected(new Set());
+  const bulkAssign = () => count > 0 && work.openAssign(ids, clear);
+  const bulkDone = () => count > 0 && work.markDone(ids, clear);
+  const bulkSnooze = (option: string) => work.snooze(ids, option, clear);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -54,7 +46,7 @@ export default function Feed() {
         <h2 className="text-[24px] font-semibold leading-8">{t.title}</h2>
         <p className="mt-1 text-[14px] text-text-2">{t.subtitle}</p>
         <div className="mt-3">
-          <Tabs tabs={t.tabs} active={tab} onChange={(k) => { setTab(k); setSelected(new Set()); }} label={t.tabsLabel} />
+          <Tabs tabs={tabs} active={tab} onChange={(k) => { setTab(k); setSelected(new Set()); }} label={t.tabsLabel} />
         </div>
         <div className="flex flex-wrap items-center gap-3 py-3">
           <label className="flex cursor-pointer items-center gap-2 text-[14px]">
@@ -78,7 +70,7 @@ export default function Feed() {
                 <span className="text-[13px] font-semibold text-espresso" aria-live="polite">{t.bulk.selected(count)}</span>
                 <button
                   type="button"
-                  onClick={() => setSelected(new Set())}
+                  onClick={clear}
                   className="cursor-pointer rounded-sm text-[13px] font-medium text-flame hover:text-flame-hover hover:underline"
                 >
                   {t.bulk.clear}
@@ -87,19 +79,26 @@ export default function Feed() {
             ) : (
               <span className="text-[13px] text-[#5C5249]">{t.bulk.hint}</span>
             )}
+            <SnoozeButton
+              disabled={count === 0}
+              title={count === 0 ? t.bulk.disabledTip : undefined}
+              onPick={bulkSnooze}
+              className={count === 0 ? offClass : ""}
+            >
+              <BellSlash size={16} />{t.bulk.snooze}
+            </SnoozeButton>
             {[
-              { label: t.bulk.snooze, Icon: BellSlash },
-              { label: t.bulk.assign, Icon: UserPlus },
-              { label: t.bulk.markDone, Icon: CheckCircle },
-            ].map(({ label, Icon }) => (
+              { label: t.bulk.assign, Icon: UserPlus, run: bulkAssign },
+              { label: t.bulk.markDone, Icon: CheckCircle, run: bulkDone },
+            ].map(({ label, Icon, run }) => (
               <Button
                 key={label}
                 variant="secondary"
                 size="sm"
                 aria-disabled={count === 0}
                 title={count === 0 ? t.bulk.disabledTip : undefined}
-                onClick={() => bulk(label)}
-                className={count === 0 ? "!cursor-not-allowed !border-line-strong !bg-white !text-[#8A7F73] hover:!bg-white hover:!text-[#8A7F73]" : ""}
+                onClick={run}
+                className={count === 0 ? offClass : ""}
               >
                 <Icon size={16} />{label}
               </Button>
