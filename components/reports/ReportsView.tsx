@@ -10,6 +10,7 @@ import { Sparkle } from "@/components/icons";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { ScrollArea } from "@/components/shell/ScrollArea";
+import { RadialGauge } from "@/components/reports/RadialGauge";
 import { aiCached } from "@/lib/ai-cache";
 import { reportsPage as t, timeToValue, trendColors, ui } from "@/data/mock-data";
 import { useWork } from "@/lib/work-store";
@@ -62,7 +63,7 @@ export function ReportsView() {
         <section aria-labelledby="week-h" className="flex flex-col gap-3">
           <h3 id="week-h" className="text-[16px] font-semibold">{t.weekTitle}</h3>
           <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-            {kpis.map((k) => (
+            {kpis.filter((k) => !t.gauges.some((g) => g.id === k.id)).map((k) => (
               <Card key={k.id} className="p-4">
                 <p className="text-[13px] font-medium text-text-2">{k.label}</p>
                 <p className="mt-2 text-[32px] font-semibold leading-9">{k.value}</p>
@@ -98,6 +99,12 @@ export function ReportsView() {
           <div className="mt-5 flex flex-wrap items-start gap-8">
             <div className="min-w-[320px] flex-1">
               <div className="flex gap-2">
+                {/* Left margin: the target note, on one line, centred on the dashed line and well clear of the bars. */}
+                <div className="relative h-40 w-[72px] shrink-0" aria-hidden>
+                  <span className="absolute right-0 translate-y-1/2 whitespace-nowrap text-[12px] leading-none text-text-2" style={{ bottom: `${(t.targetHours / t.axis[0]) * 100}%` }}>
+                    {t.targetLabel}
+                  </span>
+                </div>
                 <div className="flex h-40 flex-col justify-between text-right text-[12px] text-text-2" aria-hidden>
                   {t.axis.map((a) => <span key={a} className="leading-none">{a} h</span>)}
                 </div>
@@ -106,9 +113,7 @@ export function ReportsView() {
                     aria-hidden
                     className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-text-2"
                     style={{ bottom: `${(t.targetHours / t.axis[0]) * 100}%` }}
-                  >
-                    <span className="absolute -top-5 right-0 text-[12px] text-text-2">{t.targetLabel}</span>
-                  </div>
+                  />
                   {timeToValue.bars.map((b) => (
                     <div key={b.label} className="flex h-full flex-1 items-end">
                       <div
@@ -120,7 +125,7 @@ export function ReportsView() {
                   ))}
                 </div>
               </div>
-              <div className="mt-2 flex gap-3 pl-[34px]">
+              <div className="mt-2 flex gap-3 pl-[114px]">
                 {timeToValue.bars.map((b) => (
                   <span key={b.label} className={`flex-1 text-center text-[12px] ${b.label === "Today" ? "font-semibold text-espresso" : "text-text-2"}`}>{b.label}</span>
                 ))}
@@ -133,6 +138,24 @@ export function ReportsView() {
             </div>
           </div>
         </Card>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {t.gauges.map((g) => (
+            <RadialGauge
+              key={g.id}
+              label={g.label}
+              sub={g.sub}
+              caption={g.caption}
+              display={g.display}
+              fill={g.lowerIsBetter ? 1 - g.value / g.max : g.value / g.max}
+              targetFill={g.lowerIsBetter ? 1 - g.target / g.max : g.target / g.max}
+              scaleStart={g.scaleStart}
+              scaleEnd={g.scaleEnd}
+              note={g.note(work.count("blocked", t.blockedFallback))}
+              ariaLabel={`${g.label}: ${g.display}. ${g.sub}.`}
+            />
+          ))}
+        </div>
 
         <Card className="border-ai-line bg-ai-bg p-5">
           {sent && (

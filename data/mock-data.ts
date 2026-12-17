@@ -1079,12 +1079,25 @@ export const reportsPage = {
     { id: "same-day", label: "Same-day Resolution", value: "64%", sub: "Target ≥ 70%", tone: "flat" as const },
   ],
   blockedFallback: 3,
+  /** The two radial gauges. fill = value / max (or 1 − value / max when lower is better); the target tick sits at the same scale. */
+  gauges: [
+    {
+      id: "same-day", label: "Same-day Resolution", sub: "Target ≥ 70%", caption: "today’s rate",
+      value: 64, target: 70, max: 100, lowerIsBetter: false, display: "64%", scaleStart: "0%", scaleEnd: "100%", targetLabel: "70%",
+      note: (blocked: number) => `6 pts below target · driven by ${blocked} blocked items that wait more than a day (Jira OPS-88, GitHub PR #482).`,
+    },
+    {
+      id: "ttv", label: "Time to Value", sub: "Target ≤ 1 h", caption: "today’s median",
+      value: 1.6, target: 1, max: 10, lowerIsBetter: true, display: "1.6 h", scaleStart: "10 h", scaleEnd: "0 h", targetLabel: "1 h",
+      note: (blocked: number) => `0.6 h above target · ${blocked} blocked items wait longest for a first action (Jira OPS-88, GitHub PR #482).`,
+    },
+  ],
   ttvTitle: "Time to Value",
   ttvSub: "Median hours to first action on urgent items and blockers · last 10 working days",
   ranges: ["7D", "10D", "30D"],
   rangesLabel: "Date range",
   rangeToast: "More history is designed, not in this MVP",
-  targetLabel: "Target 1 h",
+  targetLabel: "Target: 1 h",
   targetHours: 1,
   axis: [10, 5, 0],
   bigValue: "1.6 h",
