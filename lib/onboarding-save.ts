@@ -54,14 +54,14 @@ export async function saveOnboarding(a: OnboardingAnswers): Promise<void> {
         "Content-Type": "application/json",
         Prefer: "return=minimal",
       },
+      // Columns of public.onboarding_responses. Insert only: the anon key may not read rows back.
       body: JSON.stringify({
-        visitor_id: visitorId(),
-        status: a.status,
-        last_step: a.lastStep,
-        tools: a.tools,
+        session_id: visitorId(),
         roles: a.roles,
-        team_size: a.roles.length,
+        connected_tools: a.tools,
         flags: a.flags,
+        team_size: a.roles.length,
+        completed: a.status === "completed",
       }),
     });
   } catch { /* offline or blocked: the UI never breaks */ }
