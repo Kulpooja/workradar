@@ -1353,7 +1353,7 @@ export const onboardingPage = {
     emailLabel: "Work Email",
     emailPlaceholder: "e.g. ananya@company.com",
     emailError: "Enter a valid email, like name@company.com",
-    nameNote: "Shown on your profile. Both stay in this browser and are never sent anywhere.",
+    nameNote: "Shown on your profile, and saved so the WorkRadar team can see who tried this demo.",
     need: "Enter your name and a valid email to continue",
   },
   tools: {

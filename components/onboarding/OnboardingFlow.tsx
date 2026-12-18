@@ -88,8 +88,8 @@ export function OnboardingFlow() {
     setLeaving(true);
     const chosen = t.flags.items.filter((f) => flags[f.key]).map((f) => f.key);
     applyToSettings(flags);
-    saveProfile({ name: name.trim(), email: email.trim() }); // browser only
-    await saveOnboarding({ status: "completed", lastStep: step, tools: connectedIds, roles: team.map((m) => m.role), flags: chosen });
+    saveProfile({ name: name.trim(), email: email.trim() });
+    await saveOnboarding({ status: "completed", lastStep: step, tools: connectedIds, roles: team.map((m) => m.role), flags: chosen, fullName: name.trim(), email: email.trim() });
     router.push("/?welcome=1");
   };
 

@@ -5,7 +5,9 @@
 create table if not exists public.onboarding_responses (
   id              uuid primary key default gen_random_uuid(),
   created_at      timestamptz not null default now(),
-  session_id      text,                 -- random id per browser, not linked to a person
+  session_id      text,                 -- random id per browser
+  full_name       text,                 -- the visitor's own name, from the Welcome step
+  email           text,                 -- the visitor's own email, from the Welcome step
   roles           text[],               -- one role per team member, never names
   connected_tools text[],               -- e.g. {slack,jira}
   flags           text[],               -- e.g. {blockers,missedReplies,overdue}
@@ -21,3 +23,7 @@ create policy "anon can insert onboarding"
   for insert
   to anon
   with check (true);
+
+-- If the table already exists without the name and email columns:
+alter table public.onboarding_responses add column if not exists full_name text;
+alter table public.onboarding_responses add column if not exists email text;
