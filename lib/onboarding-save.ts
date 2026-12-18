@@ -70,11 +70,16 @@ export async function saveOnboarding(a: OnboardingAnswers): Promise<void> {
     if (res.status === 400) {
       const { full_name: _n, email: _e, ...rest } = row; // eslint-disable-line @typescript-eslint/no-unused-vars
       const r2 = await insert(rest);
-      note(r2.ok ? `saved without name and email (first try ${res.status})` : `failed ${res.status}, then ${r2.status}`);
+      note(r2.ok ? `saved without name and email (first try ${res.status})` : `failed ${res.status}, then ${r2.status} ${await why(r2)}`);
       return;
     }
-    note(`failed ${res.status}`);
+    note(`failed ${res.status} ${await why(res)}`);
   } catch { note("network error"); /* offline or blocked: the UI never breaks */ }
+}
+
+/** Supabase's own error code and message, so ?debug=save shows why a save failed. */
+async function why(res: Response) {
+  try { return (await res.text()).slice(0, 220); } catch { return ""; }
 }
 
 function insert(row: Record<string, unknown>) {
