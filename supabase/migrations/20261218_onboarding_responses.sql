@@ -12,10 +12,14 @@ create table if not exists public.onboarding_responses (
   connected_tools text[],               -- e.g. {slack,jira}
   flags           text[],               -- e.g. {blockers,missedReplies,overdue}
   team_size       int,
-  completed       boolean default false -- false = the visitor pressed Skip for Now
+  completed       boolean default false -- true when the visitor finished all 4 steps
 );
 
 alter table public.onboarding_responses enable row level security;
+
+-- The anon role needs the table privilege as well as the policy, or Supabase answers 401 "permission denied" (42501).
+grant usage on schema public to anon;
+grant insert on public.onboarding_responses to anon;
 
 drop policy if exists "anon can insert onboarding" on public.onboarding_responses;
 create policy "anon can insert onboarding"
