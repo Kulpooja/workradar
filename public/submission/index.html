@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkRadar — Submission Hub</title>
+<style>
+  :root {
+    --canvas: #FAF6F0;
+    --surface: #FFFFFF;
+    --espresso: #1C1612;
+    --secondary: #5C5249;
+    --muted: #6E645B;
+    --border: #E8DFD2;
+    --flame: #D23E00;
+    --flame-hover: #B33500;
+    --tangerine: #FF6B35;
+    --tangerine-tint: #FFE3D6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--espresso);
+    font-family: 'Outfit', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 56px 24px 96px; }
+  header { margin-bottom: 40px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--tangerine-tint); color: var(--flame-hover);
+    font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
+    padding: 6px 12px; border-radius: 999px; text-transform: uppercase;
+  }
+  h1 { font-size: 40px; font-weight: 700; margin: 16px 0 8px; letter-spacing: -0.02em; }
+  .tagline { font-size: 17px; color: var(--secondary); margin: 0; max-width: 640px; }
+  .cta-row { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 22px; border-radius: 8px; font-weight: 600; font-size: 15px;
+    text-decoration: none; border: 1px solid transparent; transition: background .15s ease;
+  }
+  .btn-primary { background: var(--flame); color: #fff; }
+  .btn-primary:hover { background: var(--flame-hover); }
+  .btn-secondary { background: var(--surface); color: var(--espresso); border-color: var(--border); }
+  .btn-secondary:hover { background: #F3EEE6; }
+  .video-card {
+    background: var(--espresso); border-radius: 16px; overflow: hidden;
+    margin: 36px 0 48px; box-shadow: 0 8px 28px rgba(28,22,18,0.18);
+  }
+  video { width: 100%; display: block; background: #000; }
+  section { margin-bottom: 40px; }
+  h2 {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 14px;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px 22px;
+  }
+  .link-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .link-grid { grid-template-columns: 1fr; } }
+  .link-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px; text-decoration: none; color: var(--espresso);
+    transition: border-color .15s ease, transform .1s ease;
+  }
+  .link-item:hover { border-color: var(--flame); transform: translateY(-1px); }
+  .link-title { font-weight: 600; font-size: 15px; }
+  .link-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .arrow { font-size: 18px; color: var(--flame); flex-shrink: 0; }
+  p.body { color: var(--secondary); font-size: 15px; margin: 0 0 10px; }
+  ul.tight { margin: 8px 0 0; padding-left: 20px; color: var(--secondary); font-size: 15px; }
+  ul.tight li { margin-bottom: 6px; }
+  footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="eyebrow">AIPM · WorkRadar</span>
+      <h1>WorkRadar</h1>
+      <p class="tagline">A team radar for engineering managers — one ranked view of what needs attention, who is blocked and why, pulled from Slack, Jira, GitHub and Email, so managers stop checking four tools every morning.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://workradar-manger-app.vercel.app" target="_blank" rel="noopener noreferrer">Open the live product →</a>
+        <a class="btn btn-secondary" href="https://app.notion.com/p/43767f5d4170817eb600de0186f535dc" target="_blank" rel="noopener noreferrer">Read the PRD</a>
+      </div>
+    </header>
+
+    <div class="video-card">
+      <video controls preload="metadata">
+        <source src="/video/workradar-walkthrough.mp4?v=5" type="video/mp4">
+      </video>
+    </div>
+
+    <section>
+      <h2>Submission links</h2>
+      <div class="link-grid">
+        <a class="link-item" href="https://workradar-manger-app.vercel.app" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">Live product (MVP)</div><div class="link-sub">workradar-manger-app.vercel.app</div></div>
+          <span class="arrow">↗</span>
+        </a>
+        <a class="link-item" href="https://github.com/Kulpooja/workradar" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">GitHub repo</div><div class="link-sub">Kulpooja/workradar</div></div>
+          <span class="arrow">↗</span>
+        </a>
+        <a class="link-item" href="https://app.notion.com/p/43767f5d4170817eb600de0186f535dc" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">PRD (Notion)</div><div class="link-sub">Problem → metrics → scope → appendix</div></div>
+          <span class="arrow">↗</span>
+        </a>
+        <a class="link-item" href="https://workradar-manger-app.vercel.app/walkthrough" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">Walkthrough video</div><div class="link-sub">3:37 narrated walkthrough, shareable link</div></div>
+          <span class="arrow">↗</span>
+        </a>
+        <a class="link-item" href="/hub" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">Project Hub</div><div class="link-sub">Research, competitors, decisions, metrics</div></div>
+          <span class="arrow">↗</span>
+        </a>
+        <a class="link-item" href="https://claude.ai/artifact/CDLUCHz2NKCX1AY9qtCZLN" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">AI system instruction deck</div><div class="link-sub">The instructions behind the AI summary</div></div>
+          <span class="arrow">↗</span>
+        </a>
+        <a class="link-item" href="/docs/WorkRadar_AI_System_Instruction.pdf" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">AI system instruction (PDF)</div><div class="link-sub">The same deck as a PDF</div></div>
+          <span class="arrow">↗</span>
+        </a>
+        <a class="link-item" href="https://claude.ai/artifact/NNmhT9wfKANS5XgY1opeh8" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">AI Workflow doc</div><div class="link-sub">Tools, prompts, what AI made vs. what I changed</div></div>
+          <span class="arrow">↗</span>
+        </a>
+        <a class="link-item" href="/docs/WorkRadar_AI_Workflow.pdf" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">AI Workflow (PDF)</div><div class="link-sub">The same doc as a PDF</div></div>
+          <span class="arrow">↗</span>
+        </a>
+        <a class="link-item" href="https://www.figma.com/design/vjD3DT4BMzwgBZSzA7FD0S/Work-Radar?node-id=80-5874" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">Figma file</div><div class="link-sub">Dashboard, Reports, Blocked screens</div></div>
+          <span class="arrow">↗</span>
+        </a>
+        <a class="link-item" href="/video/workradar-walkthrough.mp4?v=5" target="_blank" rel="noopener noreferrer">
+          <div><div class="link-title">Demo video (download)</div><div class="link-sub">MP4 file</div></div>
+          <span class="arrow">↗</span>
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this covers</h2>
+      <div class="card">
+        <p class="body"><strong>Problem.</strong> Managers lose a quarter of their week stitching together status across four disconnected tools, and blockers surface too late because nothing tracks "who is stuck, on whom, and why" across tool boundaries.</p>
+        <p class="body"><strong>Approach.</strong> One ranked dashboard with an AI-written summary, a priority feed with explained urgency, blocker detection with reasons, and manager actions (Assign, Snooze, Mark Done, Nudge) — all human-confirmed, AI never acts unilaterally.</p>
+        <p class="body"><strong>Built with.</strong> Designed directly in Claude (no Figma — see the AI Workflow doc for why), then vibe-coded in Next.js + TypeScript + Tailwind with Claude Code, deployed on Vercel.</p>
+        <p class="body"><strong>Scope decision.</strong> v1 is desktop-first on purpose: engineering managers do their morning triage at a laptop, alongside Slack, Jira and GitHub. A mobile view for quick checks on the go, like blockers and nudges, is next on the roadmap once the desktop flow is validated.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Deliverables checklist</h2>
+      <div class="card">
+        <ul class="tight">
+          <li>PRD (≤2 pages, all 9 sections) — Notion, linked above</li>
+          <li>Hi-fi UX: Dashboard · Priority Feed · Item Details · Search · Empty/Error — designed in Claude, built into the MVP</li>
+          <li>Working MVP: Dashboard, AI summary, priority feed, search, detail page, Assign / Mark Done / Snooze — live on Vercel</li>
+          <li>AI Workflow doc — tools, prompts, what AI generated vs. modified, trade-offs</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      WorkRadar — AIPM course assignment, submitted 19 Dec 2026.
+    </footer>
+  </div>
+</body>
+</html>

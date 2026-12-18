@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkRadar — Project Hub</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --espresso:#140F0B; --espresso-2:#0B0807; --canvas:#FAF6F0; --card:#FFFFFF;
+    --line:#E8DFD2; --text-2:#6E645B; --text-3:#3D352E;
+    --flame:#D23E00; --flame-hover:#B33500; --flame-wash:#FFF1EA; --peach:#FFC4A8;
+    --tangerine:#FF6B35; --mint:#8EDDB0;
+    --ai-bg:#EAF4FF; --ai-line:#C9E2FF; --ai-icon:#1E6FD9; --ai-text:#0E3A66;
+    --mute-dark:#C4B8AA; --cream-ink:#EFE7DC;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Outfit',Arial,sans-serif;background:var(--canvas);color:var(--text-3);line-height:1.5}
+  h1,h2,h3{font-family:'Outfit',Arial,sans-serif;font-weight:700;letter-spacing:-0.01em;margin:0}
+  .mono{font-family:'IBM Plex Mono','Courier New',monospace}
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+  .tab-panel{padding:80px 0}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--flame)}
+  .dark .eyebrow{color:var(--peach)}
+
+  /* entrance + motion */
+  .rise{animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 120ms)}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}}
+  .radar-sweep{transform-origin:1480px 360px;animation:radarSpin 7s linear infinite}
+  @keyframes radarSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  .pulse-dot{animation:pulseDot 2s ease-in-out infinite}
+  @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(1.15)}}
+  .pulse-ring{transform-origin:1660px 220px;animation:pulseRing 2s ease-in-out infinite}
+  @keyframes pulseRing{0%{transform:scale(0.9);opacity:.65}70%{transform:scale(1.9);opacity:0}100%{transform:scale(1.9);opacity:0}}
+
+  /* HERO */
+  .hero{background:radial-gradient(1200px 600px at 80% -10%, #241610 0%, var(--espresso-2) 55%);color:var(--cream-ink);padding:120px 0 80px;position:relative;overflow:hidden}
+  .hero .wrap{position:relative;z-index:1}
+  .hero h1{font-size:64px;line-height:1.05;width:min(820px,90%);color:#FFFFFF}
+  .hero p.lead{font-size:22px;color:var(--mute-dark);width:min(680px,90%);margin-top:20px}
+  .hero .meta{margin-top:28px;font-size:15px;color:var(--mute-dark)}
+  .cta-row{display:flex;flex-wrap:wrap;gap:14px;margin-top:40px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:14px 24px;border-radius:12px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid transparent;transition:all .15s ease}
+  .btn-primary{background:var(--flame);color:#fff}
+  .btn-primary:hover{background:var(--flame-hover)}
+  .btn-ghost{background:rgba(255,255,255,0.06);color:#FAF6F0;border-color:rgba(255,255,255,0.18)}
+  .btn-ghost:hover{background:rgba(255,255,255,0.12)}
+  .btn-soon{background:transparent;color:var(--mute-dark);border:1px dashed rgba(255,255,255,0.25);cursor:default}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:32px}
+  .chip{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;background:#241711;color:var(--peach);border:1px solid #352419}
+
+  /* TAB NAV */
+  .tabnav-shell{position:relative;position:sticky;top:0;z-index:20;background:var(--canvas);border-bottom:1px solid var(--line);box-shadow:0 2px 16px rgba(20,15,11,0.04)}
+  .tabnav{display:flex;flex-wrap:nowrap;gap:28px;padding:0 24px;width:100%;margin:0;justify-content:flex-start}
+  .tabnav-fade{display:none;position:absolute;top:0;right:0;bottom:0;width:56px;pointer-events:none;background:linear-gradient(to right, rgba(250,246,240,0), var(--canvas) 72%);align-items:center;justify-content:flex-end;font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--flame);padding-right:8px}
+  .tabbtn{flex:0 0 auto;background:none;border:none;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;color:var(--text-2);padding:16px 2px;cursor:pointer;white-space:nowrap;text-align:center;border-bottom:3px solid transparent;transition:color .15s ease,border-color .15s ease}
+  .tabbtn .n{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--mute-dark);margin-right:4px}
+  .tabbtn:hover{color:var(--espresso)}
+  .tabbtn.active{color:var(--flame);border-bottom-color:var(--flame)}
+  .tabbtn.active .n{color:var(--flame)}
+
+  /* SECTION HEADERS */
+  .sec-head{max-width:760px;margin-bottom:48px}
+  .sec-head h2{font-size:38px;color:var(--espresso)}
+  .dark .sec-head h2{color:#fff}
+  .sec-head p{color:var(--text-2);font-size:17px;margin-top:12px}
+  .dark .sec-head p{color:var(--mute-dark)}
+
+  /* CARDS */
+  .grid{display:grid;gap:20px}
+  .grid-2{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .grid-4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px}
+  .card h3{font-size:18px;color:var(--espresso);margin-bottom:10px}
+  .card p{font-size:15px;color:var(--text-2)}
+  .tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;margin-bottom:12px}
+  .tag-data{background:#E9F6EE;color:#1F7A47}
+  .tag-prac{background:#F1EBFC;color:#6B3FA0}
+  .tag-assume{background:#FFF3E0;color:#B2650A}
+  .tag-scope{background:#DCEEFF;color:#0E3A66}
+
+  /* Problem */
+  .problem-box{background:var(--espresso);color:#fff;border-radius:20px;padding:44px}
+  .problem-box .q{font-size:22px;line-height:1.5;color:#fff;margin-bottom:24px}
+  .problem-box .a{font-size:16px;color:var(--mute-dark)}
+  .four-q{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px}
+  .four-q div{background:#241711;border-radius:12px;padding:16px;font-size:14px;color:var(--peach);font-family:'IBM Plex Mono',monospace}
+
+  /* numbered rows (root cause + insights) */
+  .num-row{display:grid;grid-template-columns:70px 1fr;gap:24px;align-items:start}
+  .num-row .num{font-size:40px;font-weight:700;color:var(--flame);font-family:'Outfit',sans-serif;line-height:1.1;margin:0}
+  .num-row h3{line-height:1.1}
+  .dark .num-row .num{color:var(--peach)}
+  .dark .num-row h3{color:#fff}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th{text-align:left;background:var(--flame-wash);color:var(--flame);font-weight:600;padding:12px 16px;font-size:13px;text-transform:uppercase;letter-spacing:0.03em}
+  td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .table-scroll{overflow-x:auto;border-radius:14px}
+  .matrix td,.matrix th{text-align:center;font-size:13px;padding:10px 10px}
+  .matrix td:first-child,.matrix th:first-child{text-align:left;font-size:14px}
+  .matrix-legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--mute-dark)}
+
+  /* stat strip */
+  .stat-card{background:#1F1711;border:1px solid #2E2015;border-radius:16px;padding:22px}
+  .stat-card .n{font-size:30px;font-weight:700;color:var(--peach)}
+  .stat-card .d{font-size:14px;color:#fff;margin-top:6px}
+  .stat-card .s{font-size:12px;color:var(--mute-dark);margin-top:10px;font-family:'IBM Plex Mono',monospace}
+  .stat-card a.srclink{color:var(--peach);text-decoration:underline;text-underline-offset:2px}
+
+  /* source link chips */
+  .src-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .src-list a{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--peach);background:#241711;border:1px solid #352419;border-radius:999px;padding:6px 13px;text-decoration:none}
+  .src-list a:hover{text-decoration:underline}
+  .src-list.light a{color:var(--flame);background:var(--flame-wash);border-color:var(--line)}
+
+  /* personas */
+  .persona{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:30px}
+  .persona .avatar{width:52px;height:52px;border-radius:50%;background:var(--flame-wash);color:var(--flame);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;margin-bottom:16px}
+  .persona .role{color:var(--flame);font-size:13px;font-weight:600;font-family:'IBM Plex Mono',monospace;margin-bottom:4px}
+  .persona .quote{margin-top:16px;padding:16px;background:var(--canvas);border-radius:10px;font-style:italic;color:var(--text-2);font-size:14px}
+
+  /* metrics */
+  .metric-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+  .metric-card .label{font-size:12px;font-family:'IBM Plex Mono',monospace;color:var(--text-2);text-transform:uppercase;letter-spacing:0.04em}
+  .metric-card .val{font-size:30px;font-weight:700;color:var(--espresso);margin:8px 0}
+  .metric-card .why{font-size:13px;color:var(--text-2);border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .north-star{background:var(--espresso);color:#fff;border-radius:20px;padding:36px 40px;margin-bottom:28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px}
+  .north-star .big{font-size:40px;font-weight:700}
+  .north-star .tgt{font-family:'IBM Plex Mono',monospace;color:var(--peach);font-size:15px;margin-top:6px}
+
+  /* mockups: one confident hero + quiet support row */
+  .mock-stage{position:relative;padding:20px 0 12px}
+  .mock-glow{position:absolute;inset:-60px -10% 0 -10%;background:radial-gradient(820px 460px at 50% 10%, rgba(210,62,0,0.10), transparent 72%);z-index:0;pointer-events:none}
+  .mock-headline{position:relative;z-index:1;font-size:46px;font-weight:700;line-height:1.14;color:var(--espresso);max-width:620px;margin:10px 0 44px}
+  .mock-headline span{color:var(--flame)}
+  .mock-zoom-hint{position:relative;z-index:1;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text-2);margin:-28px 0 20px;text-align:right;max-width:1040px;margin-left:auto;margin-right:auto}
+
+  .mock-hero{position:relative;z-index:1;max-width:1040px;margin:0 auto}
+  .mock-hero a{display:block}
+  .mock-hero .chrome{display:flex;align-items:center;gap:7px;padding:11px 16px;background:#F3EEE6;border:1px solid var(--line);border-bottom:none;border-radius:16px 16px 0 0}
+  .mock-hero .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  .mock-hero .dot.r{background:#FF6159}
+  .mock-hero .dot.y{background:#FFBD2E}
+  .mock-hero .dot.g{background:#28C940}
+  .mock-hero .url{margin-left:10px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text-2);background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 12px;flex:1}
+  .mock-hero .live-chip{position:static;background:var(--mint);color:#0D3824;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px}
+  .mock-hero .screen{border:1px solid var(--line);border-top:none;border-radius:0 0 16px 16px;overflow:hidden;box-shadow:0 56px 100px -32px rgba(20,15,11,0.35),0 18px 40px -18px rgba(20,15,11,0.18)}
+  .mock-hero .screen img{display:block;width:100%}
+  .mock-hero .accent-chip{position:absolute;top:-22px;right:28px;background:var(--espresso);color:#fff;border-radius:14px;padding:14px 20px;box-shadow:0 26px 48px -16px rgba(20,15,11,0.4);z-index:2}
+  .mock-hero .accent-chip .big{font-size:22px;font-weight:700;color:var(--peach);line-height:1}
+  .mock-hero .accent-chip .small{font-size:12px;color:var(--mute-dark);margin-top:4px}
+
+  .mock-secondary{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;max-width:1040px;margin:64px auto 0;position:relative;z-index:1}
+  .mock-sec-card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 22px 42px -22px rgba(20,15,11,0.2)}
+  .mock-sec-card a{display:block}
+  .mock-sec-card img{display:block;width:100%}
+  .mock-sec-card .cap{padding:14px 18px;font-size:13px;color:var(--text-2);border-top:1px solid var(--line)}
+  .mock-sec-card .cap b{color:var(--espresso)}
+
+  @media (max-width:760px){
+    .mock-headline{font-size:32px}
+    .mock-hero .accent-chip{position:static;margin-bottom:16px;display:inline-block}
+    .mock-secondary{grid-template-columns:1fr}
+  }
+
+  /* reflection */
+  .reflection{background:var(--ai-bg);border:1px solid var(--ai-line);border-radius:18px;padding:36px}
+  .reflection .label{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ai-icon);font-weight:600;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:14px}
+  .reflection p{color:var(--ai-text);font-size:16px;line-height:1.7}
+  .reflection ul{margin:10px 0 0;padding-left:20px;color:var(--ai-text)}
+  .reflection li{margin-bottom:8px;font-size:16px;line-height:1.6}
+  .edit-note{margin-top:18px;font-size:13px;color:var(--text-2);background:#fff;border:1px dashed var(--line);border-radius:10px;padding:12px 16px}
+
+  /* footer / links hub */
+  .footer{background:var(--espresso-2);color:var(--mute-dark);padding:72px 0 60px}
+  .link-card{background:#171310;border:1px solid #251C14;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+  .link-card .ic{font-size:22px}
+  .link-card a{color:var(--peach);font-weight:600;text-decoration:none;font-size:15px}
+  .link-card a:hover{text-decoration:underline}
+  .link-card p{font-size:13px;color:var(--mute-dark);margin:0}
+  .footer-bottom{margin-top:48px;padding-top:28px;border-top:1px solid #251C14;font-size:13px;color:#8A7E70;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  .footer-head{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+  .footer-head .mini-sweep{animation:radarSpin 6s linear infinite;transform-origin:17px 17px}
+  .footer-head .mini-ping{animation:pulseDot 2s ease-in-out infinite}
+  .footer-title{font-size:32px;color:#fff;letter-spacing:-0.01em}
+  .footer-title span{color:var(--tangerine)}
+
+  @media (max-width:860px){
+    .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+    .four-q{grid-template-columns:repeat(2,1fr)}
+    .hero h1{font-size:42px}
+    .tab-panel{padding:56px 0}
+    .tabnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+    .tabnav-fade.is-scrollable{display:flex}
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<header class="hero dark">
+  <svg aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style="position:absolute;left:0;top:0;width:100%;height:100%;z-index:0" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="hdg" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#E2D8CC"/></pattern>
+      <radialGradient id="hrf" cx="0.78" cy="0.42" r="0.75"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+      <mask id="hfm"><rect width="1920" height="1080" fill="url(#hrf)"/></mask>
+      <linearGradient id="hsw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF6B35" stop-opacity="0"/><stop offset="1" stop-color="#FF6B35" stop-opacity="0.5"/></linearGradient>
+      <filter id="glowf" x="-200%" y="-200%" width="500%" height="500%">
+        <feGaussianBlur stdDeviation="5" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#hdg)" mask="url(#hfm)" opacity="0.35"/>
+    <circle cx="1480" cy="360" r="120" fill="none" stroke="#FFC4A8" stroke-opacity="0.22" stroke-width="1.5"/>
+    <circle cx="1480" cy="360" r="240" fill="none" stroke="#FFC4A8" stroke-opacity="0.17" stroke-width="1.5"/>
+    <circle cx="1480" cy="360" r="360" fill="none" stroke="#FFC4A8" stroke-opacity="0.13" stroke-width="1.5"/>
+    <circle cx="1480" cy="360" r="480" fill="none" stroke="#FFC4A8" stroke-opacity="0.09" stroke-width="1.5"/>
+    <circle cx="1480" cy="360" r="600" fill="none" stroke="#FFC4A8" stroke-opacity="0.06" stroke-width="1.5"/>
+    <line x1="880" y1="360" x2="1920" y2="360" stroke="#FFC4A8" stroke-opacity="0.08"/>
+    <line x1="1480" y1="0" x2="1480" y2="1080" stroke="#FFC4A8" stroke-opacity="0.08"/>
+    <!-- scattered signals from Slack / Jira / GitHub / Email converging into one hub core -- the
+         product's own idea (same metaphor as the walkthrough video's opening), not a generic radar sweep -->
+    <circle cx="1480" cy="360" r="8" fill="#FF6B35" filter="url(#glowf)">
+      <animate attributeName="r" values="7;9;7" dur="2.2s" repeatCount="indefinite"/>
+    </circle>
+    <g>
+      <circle r="6" fill="#9CCBFF">
+        <animateMotion dur="3.6s" repeatCount="indefinite" begin="0s" path="M1310,520 Q1420,460 1480,360"/>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.75;1" dur="3.6s" repeatCount="indefinite" begin="0s"/>
+      </circle>
+      <circle r="6" fill="#8EDDB0">
+        <animateMotion dur="3.6s" repeatCount="indefinite" begin="-0.9s" path="M1740,480 Q1620,430 1480,360"/>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.75;1" dur="3.6s" repeatCount="indefinite" begin="-0.9s"/>
+      </circle>
+      <circle r="5" fill="#E4DBFF">
+        <animateMotion dur="3.6s" repeatCount="indefinite" begin="-1.8s" path="M1380,150 Q1430,260 1480,360"/>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.75;1" dur="3.6s" repeatCount="indefinite" begin="-1.8s"/>
+      </circle>
+      <circle r="5" fill="#FFC4A8">
+        <animateMotion dur="3.6s" repeatCount="indefinite" begin="-2.7s" path="M1600,620 Q1540,500 1480,360"/>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.75;1" dur="3.6s" repeatCount="indefinite" begin="-2.7s"/>
+      </circle>
+    </g>
+    <circle cx="260" cy="860" r="5" fill="#FFC4A8" opacity="0.5"/>
+    <circle cx="180" cy="760" r="3.5" fill="#9CCBFF" opacity="0.5"/>
+    <circle cx="420" cy="920" r="3.5" fill="#8EDDB0" opacity="0.4"/>
+  </svg>
+  <div class="wrap">
+    <p class="eyebrow rise" style="--i:0">AIPM Course · Assignment Hub</p>
+    <h1 class="rise" style="--i:1">WorkRadar</h1>
+    <p class="lead rise" style="--i:2">One place for a manager to see the top work for the day, what happened, what needs attention now, and who is blocked, without opening Slack, Jira, GitHub or Email.</p>
+    <div class="cta-row rise" style="--i:3">
+      <a class="btn btn-primary" href="https://workradar-manger-app.vercel.app" target="_blank" rel="noopener noreferrer">Open the live product →</a>
+      <a class="btn btn-ghost" href="https://workradar-manger-app.vercel.app/walkthrough" target="_blank" rel="noopener noreferrer">Watch the walkthrough ▶</a>
+      <a class="btn btn-ghost" href="https://app.notion.com/p/WorkRadar-PRD-43767f5d4170817eb600de0186f535dc?source=copy_link" target="_blank" rel="noopener noreferrer">Read the PRD</a>
+      <a class="btn btn-ghost" href="https://claude.ai/artifact/CDLUCHz2NKCX1AY9qtCZLN" target="_blank" rel="noopener noreferrer">AI system instruction deck</a>
+      <a class="btn btn-ghost" href="/docs/WorkRadar_AI_System_Instruction.pdf" target="_blank" rel="noopener noreferrer">AI system instruction PDF</a>
+      <a class="btn btn-ghost" href="https://www.figma.com/design/vjD3DT4BMzwgBZSzA7FD0S/Work-Radar?node-id=80-5874" target="_blank" rel="noopener noreferrer">Figma file →</a>
+      <a class="btn btn-ghost" href="https://claude.ai/artifact/ad1a13a9-248e-4cd6-8127-6bfdcbe0f2c3" target="_blank" rel="noopener noreferrer">AI Workflow doc →</a>
+      <a class="btn btn-ghost" href="/docs/WorkRadar_AI_Workflow.pdf" target="_blank" rel="noopener noreferrer">AI Workflow PDF</a>
+    </div>
+    <div class="chips rise" style="--i:4">
+      <span class="chip">Unblock, not monitor</span>
+      <span class="chip">Manager's urgency wins</span>
+      <span class="chip">Every flag has a reason</span>
+      <span class="chip">Read-only · manager decides</span>
+    </div>
+    <p class="meta rise" style="--i:5">Pooja Kulkarni · Senior Product Designer, becoming an AI PM</p>
+  </div>
+</header>
+
+<!-- TAB NAV -->
+<div class="tabnav-shell">
+  <div class="tabnav-fade" id="tabnavFade">more →</div>
+  <nav class="tabnav" id="tabnav">
+    <button class="tabbtn active" data-tab="problem"><span class="n">01</span>Problem</button>
+    <button class="tabbtn" data-tab="rootcause"><span class="n">02</span>Root Cause</button>
+    <button class="tabbtn" data-tab="market"><span class="n">03</span>Market Research</button>
+    <button class="tabbtn" data-tab="competitors"><span class="n">04</span>Competitor Analysis</button>
+    <button class="tabbtn" data-tab="insights"><span class="n">05</span>Insights</button>
+    <button class="tabbtn" data-tab="personas"><span class="n">06</span>Personas &amp; Pain Points</button>
+    <button class="tabbtn" data-tab="decisions"><span class="n">07</span>Decisions</button>
+    <button class="tabbtn" data-tab="metrics"><span class="n">08</span>Metrics</button>
+    <button class="tabbtn" data-tab="mockups"><span class="n">09</span>Mockups</button>
+    <button class="tabbtn" data-tab="take"><span class="n">10</span>My Take</button>
+  </nav>
+</div>
+
+<main id="tabcontent">
+
+<!-- PROBLEM / BRIEF -->
+<section class="tab-panel" data-panel="problem">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">01 · The Brief</p>
+      <h2>The problem</h2>
+    </div>
+    <div class="problem-box">
+      <p class="q">A manager learns that someone is blocked a day late, because the picture of the team is split across four tools and nothing says who is waiting on whom.</p>
+      <p class="a">Root cause: status fields get updated late, and no tool joins a team's work across Jira, GitHub, Slack and Email. Cost of not solving it: a day lost per blocker, and a morning spent chasing status instead of unblocking it.</p>
+      <div class="four-q">
+        <div>Top work for the day</div>
+        <div>What happened today</div>
+        <div>Needs attention now</div>
+        <div>Who is blocked</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROOT CAUSE ANALYSIS -->
+<section class="tab-panel" data-panel="rootcause" style="background:var(--card);display:none">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">02 · Root Cause Analysis</p>
+      <h2>Why this keeps happening</h2>
+      <p>Four pain points, ranked by how often they broke a manager's day to day job, traced back to a root cause rather than just a symptom.</p>
+    </div>
+    <div class="grid" style="gap:28px">
+      <div class="num-row">
+        <p class="num">01</p>
+        <div><h3>Blockers surface too late</h3><p>PRs take about 5 days to get through review. Of 200 overdue PRs, 70 were stuck on reviewers. Jira's "blocked" flag doesn't say why or for how long, so it surfaces at standup, a day after it mattered.</p></div>
+      </div>
+      <div class="num-row">
+        <p class="num">02</p>
+        <div><h3>The team's work is scattered across tools</h3><p>Teams spend about 25% of the week searching for answers. Director level managers use about 10 apps a day. There's no single place that joins Jira, GitHub, Slack and Email for one team.</p></div>
+      </div>
+      <div class="num-row">
+        <p class="num">03</p>
+        <div><h3>What matters is buried in noise</h3><p>Interrupted every 2 minutes, with about 117 emails and 153 chat messages a day. Nothing ranks by urgency across sources, so everything looks equally loud.</p></div>
+      </div>
+      <div class="num-row">
+        <p class="num">04</p>
+        <div><h3>Assigned work goes dark</h3><p>About 60% of time is "work about work," including chasing status on things already handed out, because none of the four tools follow up for you.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARKET RESEARCH -->
+<section class="tab-panel dark" data-panel="market" style="background:var(--espresso-2);color:#fff;display:none">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">03 · Market Research</p>
+      <h2>The numbers behind every design decision</h2>
+      <p>Desk research only. No manager interviews were possible for this assignment. Every figure below is cited and linked to the original source.</p>
+    </div>
+    <div class="grid grid-4">
+      <div class="stat-card">
+        <p class="n">~25%</p>
+        <p class="d">of the work week spent searching for answers across tools</p>
+        <p class="s">Atlassian, State of Teams 2025</p>
+        <p style="margin-top:8px"><a class="srclink" href="https://www.atlassian.com/blog/state-of-teams-2025" target="_blank" rel="noopener noreferrer">atlassian.com/blog/state-of-teams-2025</a></p>
+      </div>
+      <div class="stat-card">
+        <p class="n">1,200</p>
+        <p class="d">app switches a day, about 4 hours a week lost re-orienting</p>
+        <p class="s">Harvard Business Review, Aug 2022</p>
+        <p style="margin-top:8px"><a class="srclink" href="https://hbr.org/2022/08/how-much-time-and-energy-do-we-waste-toggling-between-applications" target="_blank" rel="noopener noreferrer">hbr.org, Aug 2022</a></p>
+      </div>
+      <div class="stat-card">
+        <p class="n">117 + 153</p>
+        <p class="d">emails and chat messages a day, interrupted every 2 minutes</p>
+        <p class="s">Microsoft Work Trend Index, Jun 2025</p>
+        <p style="margin-top:8px"><a class="srclink" href="https://www.microsoft.com/en-us/worklab/work-trend-index/breaking-down-infinite-workday" target="_blank" rel="noopener noreferrer">microsoft.com/worklab, Jun 2025</a></p>
+      </div>
+      <div class="stat-card">
+        <p class="n">70 / 200</p>
+        <p class="d">overdue PRs stuck on reviewers, about 5 day median review time</p>
+        <p class="s">Stack Overflow + Microsoft Research</p>
+        <p style="margin-top:8px"><a class="srclink" href="https://stackoverflow.blog/2023/02/08/engineerings-hidden-bottleneck-pull-requests/" target="_blank" rel="noopener noreferrer">stackoverflow.blog, Feb 2023</a></p>
+      </div>
+    </div>
+    <p class="eyebrow" style="font-size:12px;margin:36px 0 10px">Also referenced</p>
+    <div class="src-list">
+      <a href="https://asana.com/resources/why-work-about-work-is-bad" target="_blank" rel="noopener noreferrer">Asana, Anatomy of Work 2021 to 2023</a>
+      <a href="https://www.gartner.com/en/documents/5276563" target="_blank" rel="noopener noreferrer">Gartner, Market Guide for SEI Platforms, Mar 2024</a>
+      <a href="https://linearb.io/resources/gartner-dpi-market-guide" target="_blank" rel="noopener noreferrer">Gartner via LinearB, DPI market guide</a>
+      <a href="https://arxiv.org/pdf/2011.12468" target="_blank" rel="noopener noreferrer">Microsoft Research, Nudge</a>
+      <a href="https://slack.com/blog/news/today-daily-briefing" target="_blank" rel="noopener noreferrer">Slack, Today daily briefing, May 2026</a>
+    </div>
+  </div>
+</section>
+
+<!-- COMPETITOR ANALYSIS -->
+<section class="tab-panel dark" data-panel="competitors" style="background:var(--espresso-2);color:#fff;display:none">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">04 · Competitor Analysis</p>
+      <h2>Seven tools, six jobs a manager needs done</h2>
+      <p>Verified against each vendor's own documentation in December 2026. An "x" records that a job is not documented for that vendor as of this check, not that it will never exist.</p>
+    </div>
+    <div class="table-scroll">
+      <table class="matrix" style="color:#EFE7DC">
+        <tr>
+          <th style="background:#241711;color:var(--peach)">Manager's job</th>
+          <th style="background:#241711;color:var(--peach)">Slack</th>
+          <th style="background:#241711;color:var(--peach)">Jira + Rovo</th>
+          <th style="background:#241711;color:var(--peach)">Linear</th>
+          <th style="background:#241711;color:var(--peach)">Swarmia</th>
+          <th style="background:#241711;color:var(--peach)">LinearB</th>
+          <th style="background:#241711;color:var(--peach)">Glean</th>
+          <th style="background:#241711;color:var(--peach)">Geekbot</th>
+        </tr>
+        <tr style="border-color:#2E2015"><td>Top priorities today</td><td>◐</td><td>◐</td><td>✗</td><td>✗</td><td>✗</td><td>◐</td><td>✗</td></tr>
+        <tr style="border-color:#2E2015"><td>What happened</td><td>◐</td><td>◐</td><td>◐</td><td>◐</td><td>◐</td><td>◐</td><td>◐</td></tr>
+        <tr style="border-color:#2E2015"><td>Needs attention now</td><td>◐</td><td>◐</td><td>✗</td><td>◐</td><td>◐</td><td>◐</td><td>✗</td></tr>
+        <tr style="border-color:#2E2015"><td><b>Who is blocked, on whom</b> (team)</td><td>✗</td><td>◐</td><td>◐</td><td>◐</td><td>◐</td><td>◐</td><td>◐</td></tr>
+        <tr style="border-color:#2E2015"><td>Act from the view</td><td>◐</td><td>✓</td><td>✓</td><td>✗</td><td>◐</td><td>✓</td><td>✗</td></tr>
+        <tr><td>Search across tools</td><td>✓</td><td>✓</td><td>◐</td><td>✗</td><td>✗</td><td>✓</td><td>✗</td></tr>
+      </table>
+    </div>
+    <div class="matrix-legend">
+      <span>✓ documented</span>
+      <span>◐ documented, partial or single tool scope</span>
+      <span>✗ not documented in vendor docs as of Dec 2026</span>
+    </div>
+    <p class="eyebrow" style="font-size:12px;margin:36px 0 10px">Primary sources checked per vendor</p>
+    <div class="src-list">
+      <a href="https://slack.com/blog/news/today-daily-briefing" target="_blank" rel="noopener noreferrer">Slack</a>
+      <a href="https://www.atlassian.com/rovo" target="_blank" rel="noopener noreferrer">Jira + Rovo</a>
+      <a href="https://linear.app/changelog/2025-04-16-pulse" target="_blank" rel="noopener noreferrer">Linear</a>
+      <a href="https://help.swarmia.com/notifications/team-notifications" target="_blank" rel="noopener noreferrer">Swarmia</a>
+      <a href="https://linearb.helpdocs.io/article/nbxawb5lkl-what-is-a-daily-digest" target="_blank" rel="noopener noreferrer">LinearB</a>
+      <a href="https://www.glean.com/product/proactive-intelligence" target="_blank" rel="noopener noreferrer">Glean</a>
+      <a href="https://geekbot.com/pricing/" target="_blank" rel="noopener noreferrer">Geekbot</a>
+    </div>
+  </div>
+</section>
+
+<!-- INSIGHTS -->
+<section class="tab-panel" data-panel="insights" style="background:var(--card);display:none">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">05 · Insights</p>
+      <h2>What the research and the matrix actually told us</h2>
+      <p>The conclusions drawn from the numbers in Market Research and the matrix in Competitor Analysis, before any scope decision got made.</p>
+    </div>
+    <div class="grid" style="gap:28px">
+      <div class="num-row">
+        <p class="num">01</p>
+        <div><h3>Every competitor is building a personal briefing, not a team view</h3><p>Slack Today, Glean's proactive AI, Jira's mobile overview and Linear Pulse all answer "what needs my attention," scoped to one person. None of the seven tools checked ranks a team's work with who is blocked on whom.</p></div>
+      </div>
+      <div class="num-row">
+        <p class="num">02</p>
+        <div><h3>SEI tools get closest, but only for code</h3><p>Swarmia and LinearB already show team level blockers, hanging reviews and unassigned PRs. The gap is that neither one sees Slack or Email, so a blocker caused by a stuck Slack thread or an unanswered approval request stays invisible.</p></div>
+      </div>
+      <div class="num-row">
+        <p class="num">03</p>
+        <div><h3>Platform risk is real and growing</h3><p>Slack, Glean and Atlassian are all shipping proactive AI on a roughly 2025 to 2026 timeline. Gartner expects 60% of Fortune 500 companies to use developer productivity platforms by 2028, up from 15%. Staying differentiated means staying vendor neutral and team level, not racing a single vendor's roadmap.</p></div>
+      </div>
+      <div class="num-row">
+        <p class="num">04</p>
+        <div><h3>Trust is the real constraint, not the model</h3><p>Gartner's own finding is that engineering leaders are wary of tools their team could read as surveillance. Combined with how easily an AI's urgency call can be wrong, this points to one design rule mattering more than any feature: show why an item is flagged, every time.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PERSONAS & PAIN POINTS -->
+<section class="tab-panel" data-panel="personas" style="display:none">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">06 · Personas &amp; Pain Points</p>
+      <h2>Who this is for</h2>
+    </div>
+    <div class="grid grid-2">
+      <div class="persona">
+        <div class="avatar">AS</div>
+        <p class="role">Primary · Engineering Manager</p>
+        <h3>Ananya Shah</h3>
+        <p style="font-size:14px;color:var(--text-2);margin-top:8px">Team of 8, across Jira, GitHub, Slack, Gmail. Goal: nobody stuck more than a day. Walks into standup already knowing the state.</p>
+        <div class="quote">"I don't need more updates. I need to know who's stuck before standup."</div>
+      </div>
+      <div class="persona">
+        <div class="avatar">KM</div>
+        <p class="role">Secondary · Product Manager</p>
+        <h3>Kavya Menon</h3>
+        <p style="font-size:14px;color:var(--text-2);margin-top:8px">Works across the same team's design and engineering sign-offs. Goal: never be the bottleneck on a sign-off.</p>
+        <div class="quote">"I'm usually the last to know that a task is waiting on me."</div>
+      </div>
+    </div>
+    <div style="margin-top:32px" class="card">
+      <table>
+        <tr><th>Rank</th><th>Pain point</th><th>Evidence</th><th>Breaks</th></tr>
+        <tr><td>1</td><td>Blockers surface too late</td><td><span class="tag tag-data">Data</span> about 5 day PR review, 70 of 200 stuck on reviewers</td><td>Who is blocked</td></tr>
+        <tr><td>2</td><td>Work scattered across tools</td><td><span class="tag tag-data">Data</span> about 25% of the week searching, about 10 apps a day</td><td>Top work, What happened</td></tr>
+        <tr><td>3</td><td>Signal buried in noise</td><td><span class="tag tag-data">Data</span> interrupted every 2 minutes, 117 emails plus 153 chats a day</td><td>Needs attention now</td></tr>
+        <tr><td>3</td><td>Assigned work goes dark</td><td><span class="tag tag-data">Data</span> about 60% "work about work"</td><td>Follow-up</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- DECISIONS -->
+<section class="tab-panel" data-panel="decisions" style="background:var(--card);display:none">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">07 · Decisions</p>
+      <h2>What was decided, traced back to the problem</h2>
+      <p>Every scope call below answers one thing in the problem statement or an insight above, not a feature that sounded good on its own.</p>
+    </div>
+    <div class="card">
+      <table>
+        <tr><th>Decision</th><th>Why, traced back to the problem</th></tr>
+        <tr>
+          <td><span class="tag tag-scope">Positioning</span><br>Team radar for managers, not another personal inbox</td>
+          <td>Insight 01: every competitor ships a personal briefing. None joins a team's blockers across tools.</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-prac">Trust</span><br>"Unblock, not monitor." No individual productivity scores, ever</td>
+          <td>Gartner: engineering leaders are wary of tools their team could read as micromanagement. A scored team stops reporting blockers honestly.</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-prac">Trust</span><br>Manager's urgency always wins. AI never overrides it</td>
+          <td>Insight 04: if the AI is wrong about urgency even once, the manager stops trusting the ranking, and the whole product depends on that trust.</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-data">Data</span><br>Every "blocked" flag carries a reason and a duration</td>
+          <td>Root cause 01: Jira's own flag doesn't say why or how long. That's exactly why blockers surface a day late today.</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-data">Data</span><br>One item model across Jira, GitHub, Slack and Email</td>
+          <td>Root cause 02 and Insight 02: SEI tools already cover code, but see nothing outside it. A single schema has to join all four.</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-prac">UX</span><br>Two role based lenses, EM and PM, same underlying data</td>
+          <td>Both personas hit the same blockers from different angles. An EM's blocker is often a PM's pending sign-off, and one action clears both.</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-assume">Scope</span><br>Google Calendar booking is a nice to have, not an MVP must-have</td>
+          <td>Added beyond the brief, kept out of the core loop on purpose, so it doesn't dilute the must-have: surfacing and clearing blockers.</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-assume">Scope</span><br>Out of v1: HR style monitoring, team health scores, roadmap and Gantt views</td>
+          <td>None of these answer "who is blocked, on whom, and why," the one job the problem statement is actually about.</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- METRICS & RATIONALE -->
+<section class="tab-panel" data-panel="metrics" style="background:var(--card);display:none">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">08 · Metrics &amp; Rationale</p>
+      <h2>How success is measured, and why</h2>
+    </div>
+    <div class="north-star">
+      <div>
+        <p class="eyebrow" style="color:var(--peach)">North Star</p>
+        <p class="big">Time to Value</p>
+        <p style="color:var(--mute-dark);font-size:14px;margin-top:4px">Time from when work needs the manager to when they act on it</p>
+      </div>
+      <div class="tgt">Target: urgent under 1 hour, others same day</div>
+    </div>
+    <div class="grid grid-3">
+      <div class="metric-card">
+        <p class="label">Input</p><p class="val">≤ 3 min</p>
+        <p style="font-size:14px">Morning catch-up time</p>
+        <p class="why">Directly answers pain point 02: replaces 10 to 15 minutes across four tools.</p>
+      </div>
+      <div class="metric-card">
+        <p class="label">Output</p><p class="val">≥ 70%</p>
+        <p style="font-size:14px">Same-day resolution rate</p>
+        <p class="why">Proves the loop actually closes, not just that items get seen.</p>
+      </div>
+      <div class="metric-card">
+        <p class="label">Guardrail</p><p class="val">&lt; 10%</p>
+        <p style="font-size:14px">AI urgency override rate</p>
+        <p class="why">If managers keep overriding the AI, ranking logic needs to change. This protects trust.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MOCKUPS -->
+<section class="tab-panel" data-panel="mockups" style="display:none">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">09 · Product Mockups</p>
+      <h2>From the live MVP</h2>
+      <p>Screens captured straight from the deployed app, not static mockups.</p>
+    </div>
+    <div class="mock-stage">
+      <div class="mock-glow"></div>
+      <p class="mock-headline">One view.<br><span>No more checking four tools.</span></p>
+      <div class="mock-hero">
+        <div class="accent-chip">
+          <p class="big">≤ 3 min</p>
+          <p class="small">morning catch-up time</p>
+        </div>
+        <div class="chrome">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="url">workradar-manger-app.vercel.app</span>
+          <span class="live-chip">Live</span>
+        </div>
+        <a href="/hub/images/dashboard.png" target="_blank" rel="noopener noreferrer"><div class="screen"><img src="/hub/images/dashboard.png" alt="WorkRadar Dashboard"></div></a>
+      </div>
+      <p class="mock-zoom-hint">Click any screen to open it full size →</p>
+      <div class="mock-secondary">
+        <div class="mock-sec-card">
+          <a href="/hub/images/reports.png" target="_blank" rel="noopener noreferrer"><img src="/hub/images/reports.png" alt="WorkRadar Reports"></a>
+          <div class="cap"><b>Reports</b>: Time to Value trend, Same-day Resolution gauge, AI drafted weekly update</div>
+        </div>
+        <div class="mock-sec-card">
+          <a href="/hub/images/blocked.png" target="_blank" rel="noopener noreferrer"><img src="/hub/images/blocked.png" alt="WorkRadar Blocked view"></a>
+          <div class="cap"><b>Blocked</b>: who is stuck, on whom, and why, with Nudge and Book 15-Min Slot</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MY TAKE -->
+<section class="tab-panel" data-panel="take" style="background:var(--card);display:none">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">10 · My Take</p>
+      <h2>Reflection on the assignment</h2>
+    </div>
+    <div class="reflection">
+      <p class="label">Draft. Edit this in your own voice before sharing</p>
+      <p>What made WorkRadar interesting:</p>
+      <ul>
+        <li>It wasn't about making the AI smart. It was about deciding what the AI should refuse to do.</li>
+        <li>"Unblock, not monitor" came from worrying this could feel like surveillance the moment it ranks people instead of work.</li>
+        <li>Writing rules the AI won't break, even if asked, mattered more than any single screen.</li>
+      </ul>
+      <p style="margin-top:20px">The honest gap:</p>
+      <ul>
+        <li>Every pain point here comes from desk research, not real conversations with managers.</li>
+        <li>The big assumption: managers will trust an AI's "blocked" call enough to act on it, before checking it themselves.</li>
+        <li>That's unproven. A beta would need to test this first.</li>
+      </ul>
+    </div>
+    <div class="edit-note">This section is a starting draft, not your final reflection. Replace it with what actually struck you building this, in your own words.</div>
+  </div>
+</section>
+
+</main>
+
+<!-- FOOTER / LINKS -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-head">
+      <svg width="34" height="34" viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs><linearGradient id="miniSweepGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF6B35" stop-opacity="0"/><stop offset="1" stop-color="#FF6B35" stop-opacity="0.65"/></linearGradient></defs>
+        <circle cx="17" cy="17" r="15" fill="none" stroke="#3A2A1E" stroke-width="1.5"/>
+        <circle cx="17" cy="17" r="9" fill="none" stroke="#3A2A1E" stroke-width="1.5"/>
+        <g class="mini-sweep"><path d="M17 17 L30 10 A15 15 0 0 1 31 14 Z" fill="url(#miniSweepGrad)"/></g>
+        <circle class="mini-ping" cx="26" cy="9" r="2.6" fill="#FF6B35"/>
+      </svg>
+      <h2 class="footer-title">Everything, on <span>one radar</span></h2>
+    </div>
+    <div class="grid grid-4">
+      <div class="link-card">
+        <div class="ic">🚀</div>
+        <a href="https://workradar-manger-app.vercel.app" target="_blank" rel="noopener noreferrer">Live product →</a>
+        <p>The working MVP, deployed on Vercel</p>
+      </div>
+      <div class="link-card">
+        <div class="ic">▶️</div>
+        <a href="https://workradar-manger-app.vercel.app/walkthrough" target="_blank" rel="noopener noreferrer">Walkthrough video →</a>
+        <p>3:37 narrated product walkthrough</p>
+      </div>
+      <div class="link-card">
+        <div class="ic">📄</div>
+        <a href="https://app.notion.com/p/WorkRadar-PRD-43767f5d4170817eb600de0186f535dc?source=copy_link" target="_blank" rel="noopener noreferrer">PRD (Notion) →</a>
+        <p>2 pages, 9 sections, plus appendix</p>
+      </div>
+      <div class="link-card">
+        <div class="ic">📽️</div>
+        <a href="https://claude.ai/artifact/CDLUCHz2NKCX1AY9qtCZLN" target="_blank" rel="noopener noreferrer">AI system instruction deck →</a>
+        <a href="/docs/WorkRadar_AI_System_Instruction.pdf" target="_blank" rel="noopener noreferrer">PDF →</a>
+        <p>Downloadable slide deck</p>
+      </div>
+      <div class="link-card">
+        <div class="ic">🎨</div>
+        <a href="https://www.figma.com/design/vjD3DT4BMzwgBZSzA7FD0S/Work-Radar?node-id=80-5874" target="_blank" rel="noopener noreferrer">Figma file →</a>
+        <p>Dashboard, Reports, Blocked screens</p>
+      </div>
+      <div class="link-card">
+        <div class="ic">🤖</div>
+        <a href="https://claude.ai/artifact/ad1a13a9-248e-4cd6-8127-6bfdcbe0f2c3" target="_blank" rel="noopener noreferrer">AI Workflow doc →</a>
+        <a href="/docs/WorkRadar_AI_Workflow.pdf" target="_blank" rel="noopener noreferrer">PDF →</a>
+        <p>Tools, prompts, what AI generated vs. modified, trade-offs</p>
+      </div>
+      <div class="link-card">
+        <div class="ic">🗂️</div>
+        <a href="/submission" target="_blank" rel="noopener noreferrer">Submission Hub →</a>
+        <p>One-page summary with the video and all links</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>WorkRadar · AIPM course assignment</span>
+      <span>Pooja Kulkarni · Senior Product Designer</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var btns = Array.prototype.slice.call(document.querySelectorAll('.tabbtn'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.tab-panel'));
+  var shell = document.querySelector('.tabnav-shell');
+  var nav = document.getElementById('tabnav');
+  var fade = document.getElementById('tabnavFade');
+  function updateFade(){
+    if (!nav || !fade) return;
+    var scrollable = nav.scrollWidth - nav.clientWidth > 4;
+    var atEnd = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4;
+    fade.classList.toggle('is-scrollable', scrollable && !atEnd);
+  }
+  updateFade();
+  window.addEventListener('resize', updateFade);
+  if (nav) nav.addEventListener('scroll', updateFade);
+  btns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var tab = btn.getAttribute('data-tab');
+      btns.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      panels.forEach(function(p){ p.style.display = (p.getAttribute('data-panel') === tab) ? '' : 'none'; });
+      var shellHeight = shell ? shell.offsetHeight : 0;
+      var top = document.getElementById('tabcontent').getBoundingClientRect().top + window.pageYOffset - shellHeight;
+      window.scrollTo({ top: top, behavior: 'smooth' });
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

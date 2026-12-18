@@ -49,8 +49,14 @@ export default function WalkthroughPage() {
           <DownloadSimple size={18} />
           {t.download}
         </a>
-        <ButtonLink href="/" variant="secondary">{t.openApp}</ButtonLink>
-        <ButtonLink href="/onboarding" variant="secondary">{onboardingPage.walkthroughLink}</ButtonLink>
+        <ButtonLink href="/" target="_blank" rel="noopener noreferrer" variant="secondary">
+          {t.openApp}
+          <span className="sr-only">{t.newTab}</span>
+        </ButtonLink>
+        <ButtonLink href="/onboarding" target="_blank" rel="noopener noreferrer" variant="secondary">
+          {onboardingPage.walkthroughLink}
+          <span className="sr-only">{t.newTab}</span>
+        </ButtonLink>
         <span className="text-[13px] text-text-2">{t.meta}</span>
       </div>
 
