@@ -55,7 +55,7 @@ export default function WalkthroughPage() {
 
       <section className="flex flex-col gap-3" aria-labelledby="project-links">
         <h2 id="project-links" className="text-[16px] font-semibold">{t.linksTitle}</h2>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {t.links.map((l) => (
             <li key={l.href}>
               <a

@@ -1318,6 +1318,8 @@ export const walkthroughPage = {
     { label: "PRD", note: "Product requirements in Notion", href: "https://app.notion.com/p/WorkRadar-PRD-43767f5d4170817eb600de0186f535dc" },
     { label: "AI System Instruction", note: "The deck behind the AI summary", href: "https://claude.ai/artifact/CDLUCHz2NKCX1AY9qtCZLN" },
     { label: "AI Workflow", note: "How WorkRadar was built with AI", href: "https://claude.ai/artifact/NNmhT9wfKANS5XgY1opeh8" },
+    { label: "Figma File", note: "Dashboard, Reports and Blocked screens", href: "https://www.figma.com/design/vjD3DT4BMzwgBZSzA7FD0S/Work-Radar?node-id=80-5874" },
+    { label: "Submission Hub", note: "One-page summary with the video and all links", href: "https://claude.ai/artifact/54R5Z3hR6u47XPcdLwh6Yf" },
   ],
   newTab: "(opens in a new tab)",
 };
