@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ArrowUpRight, DownloadSimple } from "@phosphor-icons/react/dist/ssr";
 import { ButtonLink } from "@/components/Button";
 import { RadarMark } from "@/components/icons";
-import { brand, walkthroughPage as t } from "@/data/mock-data";
+import { brand, onboardingPage, walkthroughPage as t } from "@/data/mock-data";
 
 export const metadata: Metadata = {
   title: t.metaTitle,
@@ -50,6 +50,7 @@ export default function WalkthroughPage() {
           {t.download}
         </a>
         <ButtonLink href="/" variant="secondary">{t.openApp}</ButtonLink>
+        <ButtonLink href="/onboarding" variant="secondary">{onboardingPage.walkthroughLink}</ButtonLink>
         <span className="text-[13px] text-text-2">{t.meta}</span>
       </div>
 

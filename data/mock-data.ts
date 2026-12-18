@@ -1323,3 +1323,77 @@ export const walkthroughPage = {
   ],
   newTab: "(opens in a new tab)",
 };
+
+// ---------- Onboarding (/onboarding) ----------
+// First-run setup before the Dashboard. Mock connections only; WorkRadar never writes to these tools.
+export type OnboardingFlagKey = "blockers" | "missedReplies" | "overdue" | "reviews" | "stale";
+export const onboardingPage = {
+  metaTitle: "Set up WorkRadar",
+  metaDescription: "Connect your tools, add your team and choose what WorkRadar flags.",
+  stepLabel: (n: number, total: number) => `Step ${n} of ${total}`,
+  progressLabel: "Setup progress",
+  steps: ["Welcome", "Connect Tools", "Add Your Team", "What to Flag"],
+  back: "Back",
+  skip: "Skip for Now",
+  next: "Continue",
+  finish: "Go to Dashboard",
+  sideTitle: "Set up in about 2 minutes",
+  sideNote: "You can change all of this later in Settings.",
+  welcome: {
+    eyebrow: "Welcome, Ananya",
+    title: "Your team’s work from Slack, Jira, GitHub and Email, in one view.",
+    body: "Each morning WorkRadar answers four questions for you:",
+    questions: ["What is my top work today?", "What happened today?", "What needs my attention now?", "Who is blocked?"],
+    trustLabel: "YOU STAY IN CONTROL",
+    trust: "You decide. WorkRadar flags work, not people: nothing ranks your team. It never assigns, closes or messages anyone without your click.",
+    start: "Get Started",
+  },
+  tools: {
+    title: "Connect your tools",
+    subtitle: "WorkRadar only reads. It never writes to these tools.",
+    connect: "Connect",
+    connecting: "Connecting",
+    connected: "Connected",
+    connectedToast: (name: string) => `${name} connected`,
+    count: (n: number, total: number) => `${n} of ${total} connected`,
+    demoNote: "Demo: no real sign-in happens here.",
+    connectAll: "Connect All",
+  },
+  team: {
+    title: "Add your team",
+    subtitle: "WorkRadar tracks work for the people you add. We’ve filled in your team from Jira.",
+    roleLabel: (name: string) => `Role for ${name}`,
+    nameLabel: "Name",
+    namePlaceholder: "Full name",
+    remove: (name: string) => `Remove ${name}`,
+    add: "Add Person",
+    count: (n: number) => `${n} ${n === 1 ? "person" : "people"}`,
+    newPerson: "New person",
+    privacy: "Only roles are saved for this demo, never names.",
+  },
+  flags: {
+    title: "What should WorkRadar flag?",
+    subtitle: "Pick what reaches your Priority Feed. Everything else stays quiet.",
+    items: [
+      { key: "blockers", title: "Blockers", desc: "A blocked-by link, or someone writes “waiting on”, “blocked by” or “need access”", on: true },
+      { key: "missedReplies", title: "Missed replies", desc: "Someone asked you or your team a question and nobody replied in 4 working hours", on: true },
+      { key: "overdue", title: "Overdue items", desc: "A task or ticket passed its due date and isn’t done", on: true },
+      { key: "reviews", title: "Reviews waiting", desc: "A review or sign-off waits more than 24 working hours", on: true },
+      { key: "stale", title: "Stale items", desc: "No updates for 3 working days", on: false },
+    ] as { key: OnboardingFlagKey; title: string; desc: string; on: boolean }[],
+    summaryLabel: "YOUR FEED WILL SHOW",
+    summaryNone: "Nothing yet. Turn on at least one to see a Priority Feed.",
+    summary: (titles: string[]) => titles.join(" · "),
+  },
+  replay: "Replay Onboarding",
+  replayHint: "Walk through the first-run setup again",
+  walkthroughLink: "Try the Onboarding",
+};
+
+/** Roles offered on the Add Your Team step. */
+export const onboardingRoles = [
+  "Engineering Manager", "Product Manager", "Backend Engineer", "Frontend Engineer", "Mobile Engineer",
+  "QA Engineer", "DevOps Engineer", "Product Designer", "Other",
+];
+/** People prefilled on the Add Your Team step (everyone on the team except you and Sales). */
+export const onboardingTeam = ["KM", "VN", "IR", "AM", "NR", "RV", "TS", "RJ", "MB"];

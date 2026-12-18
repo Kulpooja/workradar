@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, type ReactNode } from "react";
 import { CalendarBlank, EnvelopeSimple, GithubLogo, SlackLogo } from "@phosphor-icons/react";
-import { Button } from "@/components/Button";
+import { Button, ButtonLink } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { Drawer } from "@/components/Drawer";
@@ -9,7 +9,7 @@ import { Modal } from "@/components/Modal";
 import { Toggle } from "@/components/Toggle";
 import { Sparkle, JiraMark } from "@/components/icons";
 import { useToast } from "@/components/Toast";
-import { settingsPage as t, type AppSettings } from "@/data/mock-data";
+import { onboardingPage, settingsPage as t, type AppSettings } from "@/data/mock-data";
 import { useWork } from "@/lib/work-store";
 
 const TOOL_ICON: Record<string, React.ComponentType<{ size?: number }>> = {
@@ -211,6 +211,9 @@ export function SettingsView({ live, instruction }: { live: boolean; instruction
             </Section>
 
             <Section id="demo" title={t.demo.title} subtitle={t.demo.subtitle}>
+              <Row title={onboardingPage.replay} desc={onboardingPage.replayHint}>
+                <ButtonLink href="/onboarding" variant="secondary">{onboardingPage.replay}</ButtonLink>
+              </Row>
               <div className="py-3">
                 <Button variant="secondary" onClick={() => setConfirmReset(true)}>{t.demo.reset}</Button>
               </div>
