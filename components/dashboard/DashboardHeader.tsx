@@ -6,13 +6,15 @@ import { IconButton } from "@/components/Button";
 import { useWork, inTab } from "@/lib/work-store";
 import { useAiSummary } from "@/lib/use-ai-summary";
 import { cachedLabel } from "@/lib/ai-cache";
-import { NOW, itemHref, blockedInfo, feed, greeting, nextMeeting, summaryStrip as s, syncedLabel } from "@/data/mock-data";
+import { useProfile } from "@/lib/profile";
+import { NOW, itemHref, blockedInfo, feed, greetingFor, nextMeeting, summaryStrip as s, syncedLabel } from "@/data/mock-data";
 
 const pill = "inline-flex h-[26px] items-center gap-1.5 rounded-[13px] border px-2.5 text-[13px] font-medium whitespace-nowrap";
 
 export function DashboardHeader() {
   // The strip follows the shared store: the count and the top blocker (the one that clears most tasks).
   const work = useWork();
+  const profile = useProfile();
   const blocked = work.items.filter((i) => inTab(i, "blocked") && blockedInfo[i.id]);
   const top = blocked.reduce<(typeof blocked)[number] | undefined>((a, b) => (!a || blockedInfo[b.id].blocking > blockedInfo[a.id].blocking ? b : a), undefined);
   const openIds = work.items.filter((i) => i.status === "open").map((i) => i.id);
@@ -27,7 +29,7 @@ export function DashboardHeader() {
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
       <div className="min-w-0 flex-1">
         <p className="text-[13px] text-text-2">{NOW.date}</p>
-        <h2 className="mt-1 text-[24px] font-semibold leading-8">{greeting}</h2>
+        <h2 className="mt-1 text-[24px] font-semibold leading-8">{greetingFor(profile.first)}</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           <span className={pill} style={{ backgroundColor: "#FFE3D6", borderColor: "#FF9F7A", color: "#8A2A00" }}>
             <Clock size={14} aria-hidden />

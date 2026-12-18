@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Avatar } from "@/components/Avatar";
 import { NAV_ICONS } from "@/components/shell/nav-icons";
 import { brand, me, nav, settingsNav, sidebarHrefFor, type NavItem } from "@/data/mock-data";
 import { useWork, type TabKey } from "@/lib/work-store";
+import { useProfile } from "@/lib/profile";
 
 // Badges that follow the shared store.
 const BADGE_TAB: Record<string, TabKey> = { "/feed?tab=Reviews": "reviews", "/blocked": "blocked" };
@@ -39,6 +39,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 export function Sidebar() {
+  const profile = useProfile();
   const path = usePathname();
   const params = useSearchParams();
   const current = (params.get("tab") ?? "").toLowerCase();
@@ -80,10 +81,17 @@ export function Sidebar() {
       </nav>
 
       <div className="mt-4 flex items-center gap-3 rounded-card bg-white/10 p-3">
-        <Avatar id={me.id} />
+        <span
+          role="img"
+          aria-label={profile.name}
+          className="box-border flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white text-[11px] font-semibold leading-none"
+          style={{ backgroundColor: me.bg, color: me.fg }}
+        >
+          {profile.initials}
+        </span>
         <div className="min-w-0">
-          <p className="truncate text-[14px] font-medium">{me.name}</p>
-          <p className="truncate text-[12px] text-white/60">{me.role}</p>
+          <p className="truncate text-[14px] font-medium">{profile.name}</p>
+          <p className="truncate text-[12px] text-white/60">{profile.line2}</p>
         </div>
       </div>
     </aside>

@@ -12,6 +12,7 @@ import {
   type OnboardingFlagKey,
 } from "@/data/mock-data";
 import { saveOnboarding } from "@/lib/onboarding-save";
+import { saveProfile } from "@/lib/profile";
 
 const TOOL_ICON: Record<string, ComponentType<{ size?: number }>> = {
   slack: SlackLogo, jira: JiraMark, github: GithubLogo, email: EnvelopeSimple, calendar: CalendarBlank,
@@ -22,6 +23,8 @@ const TOTAL = t.steps.length;
 type Member = { key: string; id?: string; name: string; role: string };
 const startTeam = (): Member[] =>
   onboardingTeam.map((id) => ({ key: id, id, name: people[id].name, role: people[id].role }));
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const field =
   "h-9 rounded-control border border-line-strong bg-white px-3 text-[14px] text-espresso outline-none hover:border-[#BFB2A0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame";
@@ -47,6 +50,9 @@ export function OnboardingFlow() {
     () => Object.fromEntries(t.flags.items.map((f) => [f.key, f.on])) as Record<OnboardingFlagKey, boolean>,
   );
   const [leaving, setLeaving] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const newCount = useRef(0);
@@ -66,16 +72,31 @@ export function OnboardingFlow() {
   });
   const connectedIds = TOOLS.filter((r) => tools[r.id] === "on").map((r) => r.id);
 
-  const finish = async (status: "completed" | "skipped") => {
+  // What each step needs before Continue turns on. Everyone must pick something to move forward.
+  const nameOk = name.trim().length > 0;
+  const emailOk = EMAIL_RE.test(email.trim());
+  const ready = [
+    nameOk && emailOk,
+    connectedIds.length > 0,
+    team.length > 0 && team.every((m) => m.name.trim().length > 0),
+    t.flags.items.some((f) => flags[f.key]),
+  ][step - 1];
+  const need = [t.welcome.need, t.tools.need, t.team.need, t.flags.need][step - 1];
+
+  const finish = async () => {
     if (leaving) return;
     setLeaving(true);
     const chosen = t.flags.items.filter((f) => flags[f.key]).map((f) => f.key);
-    if (status === "completed") applyToSettings(flags);
-    await saveOnboarding({ status, lastStep: step, tools: connectedIds, roles: team.map((m) => m.role), flags: status === "completed" ? chosen : [] });
-    router.push("/");
+    applyToSettings(flags);
+    saveProfile({ name: name.trim(), email: email.trim() }); // browser only
+    await saveOnboarding({ status: "completed", lastStep: step, tools: connectedIds, roles: team.map((m) => m.role), flags: chosen });
+    router.push("/?welcome=1");
   };
 
-  const next = () => (step < TOTAL ? setStep(step + 1) : finish("completed"));
+  const next = () => {
+    if (!ready) { if (step === 1) setEmailTouched(true); return; }
+    if (step < TOTAL) setStep(step + 1); else finish();
+  };
 
   return (
     <div className="flex min-h-screen gap-4 p-4">
@@ -121,15 +142,33 @@ export function OnboardingFlow() {
               ))}
             </div>
           </div>
-          <button type="button" onClick={() => finish("skipped")} disabled={leaving}
-            className="cursor-pointer rounded-control px-2 py-1 text-[14px] font-medium text-flame hover:text-flame-hover hover:underline disabled:opacity-50">
-            {t.skip}
-          </button>
         </header>
 
         <div className="flex-1 overflow-y-auto px-8 py-8">
           <div className="mx-auto max-w-[720px]">
-            {step === 1 && <Welcome heading={heading} />}
+            {step === 1 && (
+              <Welcome heading={heading}>
+                <div className="grid grid-cols-2 gap-4">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[13px] font-medium">{t.welcome.nameLabel}</span>
+                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t.welcome.namePlaceholder}
+                      autoComplete="name" required className={`${field} h-10`} />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[13px] font-medium">{t.welcome.emailLabel}</span>
+                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmailTouched(true)}
+                      placeholder={t.welcome.emailPlaceholder} autoComplete="email" required
+                      aria-invalid={emailTouched && !emailOk && email.length > 0}
+                      aria-describedby="email-error"
+                      className={`${field} h-10 ${emailTouched && !emailOk && email.length > 0 ? "border-[#A1170F]" : ""}`} />
+                    <span id="email-error" className="min-h-[18px] text-[12px] text-[#A1170F]">
+                      {emailTouched && !emailOk && email.length > 0 ? t.welcome.emailError : ""}
+                    </span>
+                  </label>
+                </div>
+                <p className="-mt-2 flex items-center gap-1.5 text-[13px] text-text-2"><ShieldCheck size={16} aria-hidden />{t.welcome.nameNote}</p>
+              </Welcome>
+            )}
             {step === 2 && (
               <Step heading={heading} title={t.tools.title} subtitle={t.tools.subtitle}
                 aside={<span className="text-[13px] text-text-2">{t.tools.count(connectedIds.length, TOOLS.length)}</span>}>
@@ -227,10 +266,14 @@ export function OnboardingFlow() {
 
         <footer className="flex items-center justify-between border-t border-line px-8 py-4">
           {step > 1 ? <Button variant="secondary" onClick={() => setStep(step - 1)} disabled={leaving}>{t.back}</Button> : <span />}
-          <Button onClick={next} disabled={leaving} className="min-w-[140px]">
-            {leaving && step === TOTAL ? <span className="spinner" aria-hidden /> : null}
-            {step === 1 ? t.welcome.start : step === TOTAL ? t.finish : t.next}
-          </Button>
+          <div className="flex items-center gap-4">
+            {!ready && <p className="text-[13px] text-text-2" aria-live="polite">{need}</p>}
+            <Button onClick={next} disabled={leaving || !ready} aria-disabled={!ready}
+              className="min-w-[160px] disabled:bg-[#E8DFD2]! disabled:text-[#8A7F74]! disabled:opacity-100!">
+              {leaving && step === TOTAL ? <span className="spinner" aria-hidden /> : null}
+              {step === 1 ? t.welcome.start : step === TOTAL ? t.finish : t.next}
+            </Button>
+          </div>
         </footer>
       </main>
     </div>
@@ -254,7 +297,7 @@ function Step({ heading, title, subtitle, aside, children }: {
   );
 }
 
-function Welcome({ heading }: { heading: React.RefObject<HTMLHeadingElement | null> }) {
+function Welcome({ heading, children }: { heading: React.RefObject<HTMLHeadingElement | null>; children: ReactNode }) {
   const w = t.welcome;
   return (
     <section className="flex flex-col gap-6">
@@ -262,6 +305,7 @@ function Welcome({ heading }: { heading: React.RefObject<HTMLHeadingElement | nu
         <p className="text-[13px] font-medium text-flame">{w.eyebrow}</p>
         <h1 ref={heading} tabIndex={-1} className="mt-2 max-w-[600px] text-[28px] font-semibold leading-tight">{w.title}</h1>
       </div>
+      {children}
       <div>
         <p className="text-[14px] text-text-2">{w.body}</p>
         <ol className="mt-3 grid grid-cols-2 gap-3">

@@ -121,6 +121,8 @@ export const feed: FeedItem[] = [
 
 // ---------- Dashboard ----------
 export const greeting = "Good morning, Ananya";
+/** Greeting with the first name from onboarding (falls back to Ananya). */
+export const greetingFor = (first: string) => `Good morning, ${first}`;
 export const nextMeeting = "Next: Product Sync at 11:00 · in 48 min";
 
 // Shown when the live AI call is off or fails. Same shape as the AI route's answer.
@@ -1334,19 +1336,25 @@ export const onboardingPage = {
   progressLabel: "Setup progress",
   steps: ["Welcome", "Connect Tools", "Add Your Team", "What to Flag"],
   back: "Back",
-  skip: "Skip for Now",
   next: "Continue",
   finish: "Go to Dashboard",
   sideTitle: "Set up in about 2 minutes",
   sideNote: "You can change all of this later in Settings.",
   welcome: {
-    eyebrow: "Welcome, Ananya",
+    eyebrow: "Welcome to WorkRadar",
     title: "Your team’s work from Slack, Jira, GitHub and Email, in one view.",
     body: "Each morning WorkRadar answers four questions for you:",
     questions: ["What is my top work today?", "What happened today?", "What needs my attention now?", "Who is blocked?"],
     trustLabel: "YOU STAY IN CONTROL",
     trust: "You decide. WorkRadar flags work, not people: nothing ranks your team. It never assigns, closes or messages anyone without your click.",
     start: "Get Started",
+    nameLabel: "Your Name",
+    namePlaceholder: "e.g. Ananya Shah",
+    emailLabel: "Work Email",
+    emailPlaceholder: "e.g. ananya@company.com",
+    emailError: "Enter a valid email, like name@company.com",
+    nameNote: "Shown on your profile. Both stay in this browser and are never sent anywhere.",
+    need: "Enter your name and a valid email to continue",
   },
   tools: {
     title: "Connect your tools",
@@ -1358,6 +1366,7 @@ export const onboardingPage = {
     count: (n: number, total: number) => `${n} of ${total} connected`,
     demoNote: "Demo: no real sign-in happens here.",
     connectAll: "Connect All",
+    need: "Connect at least one tool to continue",
   },
   team: {
     title: "Add your team",
@@ -1370,6 +1379,7 @@ export const onboardingPage = {
     count: (n: number) => `${n} ${n === 1 ? "person" : "people"}`,
     newPerson: "New person",
     privacy: "Only roles are saved for this demo, never names.",
+    need: "Add at least one person, with a name, to continue",
   },
   flags: {
     title: "What should WorkRadar flag?",
@@ -1384,7 +1394,9 @@ export const onboardingPage = {
     summaryLabel: "YOUR FEED WILL SHOW",
     summaryNone: "Nothing yet. Turn on at least one to see a Priority Feed.",
     summary: (titles: string[]) => titles.join(" · "),
+    need: "Turn on at least one to continue",
   },
+  doneToast: (first: string) => `You’re all set, ${first}. Change what WorkRadar flags anytime in Settings.`,
   replay: "Replay Onboarding",
   replayHint: "Walk through the first-run setup again",
   walkthroughLink: "Try the Onboarding",
