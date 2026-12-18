@@ -1312,4 +1312,11 @@ export const walkthroughPage = {
   openApp: "Open the App",
   meta: "MP4 · 3:18 · 10 MB",
   scope: "Desktop-first MVP with mock data.",
+  linksTitle: "Project Links",
+  links: [
+    { label: "Project Hub", note: "Overview, problem and decisions", href: "https://claude.ai/artifact/D1EvczGqxCRSBtoA3dyvPc" },
+    { label: "PRD", note: "Product requirements in Notion", href: "https://app.notion.com/p/WorkRadar-PRD-43767f5d4170817eb600de0186f535dc" },
+    { label: "AI System Instruction", note: "The deck behind the AI summary", href: "https://claude.ai/artifact/CDLUCHz2NKCX1AY9qtCZLN" },
+  ],
+  newTab: "(opens in a new tab)",
 };

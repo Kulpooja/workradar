@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DownloadSimple } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUpRight, DownloadSimple } from "@phosphor-icons/react/dist/ssr";
 import { ButtonLink } from "@/components/Button";
 import { RadarMark } from "@/components/icons";
 import { brand, walkthroughPage as t } from "@/data/mock-data";
@@ -52,6 +52,29 @@ export default function WalkthroughPage() {
         <ButtonLink href="/" variant="secondary">{t.openApp}</ButtonLink>
         <span className="text-[13px] text-text-2">{t.meta}</span>
       </div>
+
+      <section className="flex flex-col gap-3" aria-labelledby="project-links">
+        <h2 id="project-links" className="text-[16px] font-semibold">{t.linksTitle}</h2>
+        <ul className="grid gap-4 sm:grid-cols-3">
+          {t.links.map((l) => (
+            <li key={l.href}>
+              <a
+                href={l.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex h-full items-start justify-between gap-3 rounded-card border border-line bg-card p-4 transition-colors duration-150 hover:border-line-strong hover:bg-flame-wash"
+              >
+                <span className="flex flex-col gap-1">
+                  <span className="text-[16px] font-semibold text-flame group-hover:text-flame-hover">{l.label}</span>
+                  <span className="text-[13px] text-text-2">{l.note}</span>
+                </span>
+                <ArrowUpRight size={18} className="mt-0.5 shrink-0 text-text-3" aria-hidden />
+                <span className="sr-only">{t.newTab}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <footer className="border-t border-line pt-4 text-[13px] text-text-2">
         {t.credit} · {t.scope}
